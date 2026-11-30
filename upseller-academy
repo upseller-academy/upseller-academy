@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpSeller Academy</title>
+<meta name="description" content="Plataforma de cursos em vídeo da UpSeller — treinamentos do sistema e dos processos do time.">
+<meta name="theme-color" content="#eef1f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1020" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════ TOKENS — OKLCH, semânticos ═══════════════ */
+  :root{
+    color-scheme: light;
+    --brand:        oklch(50% 0.22 263);
+    --brand-strong: oklch(42% 0.21 264);
+    --brand-soft:   oklch(95% 0.035 263);
+    --brand-ring:   oklch(55% 0.2 263);
+    --velocity:     oklch(70% 0.15 228);     /* acento "velocidade" */
+    --on-brand:     oklch(99% 0 0);
+
+    --paper:        oklch(97.4% 0.006 255);
+    --paper-2:      oklch(94.6% 0.009 258);
+    --card:         oklch(99.2% 0.003 255);
+    --ink:          oklch(22% 0.03 263);
+    --ink-2:        oklch(45% 0.025 263);
+    --ink-3:        oklch(58% 0.02 263);
+    --line:         oklch(89% 0.012 260);
+    --line-2:       oklch(83% 0.016 260);
+
+    --navy:         oklch(26% 0.07 264);
+    --navy-deep:    oklch(16% 0.05 265);
+    --on-navy:      oklch(97% 0.012 258);
+    --on-navy-2:    oklch(76% 0.03 258);
+
+    --success:      oklch(62% 0.15 155);
+    --success-soft: oklch(94% 0.045 155);
+    --danger:       oklch(56% 0.2 25);
+
+    --sh-sm: 0 1px 2px oklch(26% 0.07 264 / .05);
+    --sh:    0 2px 6px oklch(26% 0.07 264 / .07), 0 14px 34px oklch(26% 0.07 264 / .09);
+    --sh-navy: 0 20px 48px oklch(16% 0.05 265 / .28);
+
+    --cov-blue:   linear-gradient(140deg, oklch(56% 0.2 262), oklch(46% 0.21 264));
+    --cov-navy:   linear-gradient(140deg, oklch(34% 0.09 264), oklch(22% 0.06 265));
+    --cov-cyan:   linear-gradient(140deg, oklch(66% 0.13 225), oklch(52% 0.14 240));
+    --cov-violet: linear-gradient(140deg, oklch(58% 0.17 300), oklch(45% 0.18 292));
+    --cov-teal:   linear-gradient(140deg, oklch(64% 0.11 185), oklch(50% 0.1 196));
+    --cov-amber:  linear-gradient(140deg, oklch(75% 0.14 72), oklch(60% 0.15 55));
+
+    --logo-text: var(--ink); --logo-mark: var(--brand);
+    --r: 14px; --r-lg: 20px; --r-xl: 26px;
+    --ease: cubic-bezier(.22,1,.36,1);
+    --maxw: 1200px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --brand:        oklch(70% 0.17 263);
+    --brand-strong: oklch(78% 0.15 263);
+    --brand-soft:   oklch(30% 0.07 263);
+    --brand-ring:   oklch(72% 0.16 263);
+    --velocity:     oklch(76% 0.13 222);
+    --on-brand:     oklch(15% 0.03 265);
+
+    --paper:        oklch(15% 0.02 265);
+    --paper-2:      oklch(19% 0.025 265);
+    --card:         oklch(21% 0.028 265);
+    --ink:          oklch(96% 0.01 262);
+    --ink-2:        oklch(76% 0.02 262);
+    --ink-3:        oklch(62% 0.02 262);
+    --line:         oklch(30% 0.02 265);
+    --line-2:       oklch(37% 0.025 265);
+
+    --navy:         oklch(22% 0.05 265);
+    --navy-deep:    oklch(12% 0.03 265);
+    --on-navy:      oklch(96% 0.012 258);
+    --on-navy-2:    oklch(74% 0.03 258);
+
+    --success:      oklch(72% 0.15 155);
+    --success-soft: oklch(30% 0.06 155);
+
+    --sh-sm: 0 1px 2px oklch(0% 0 0 / .4);
+    --sh:    0 2px 10px oklch(0% 0 0 / .4), 0 18px 42px oklch(0% 0 0 / .42);
+    --sh-navy: 0 24px 56px oklch(0% 0 0 / .5);
+
+    --logo-text: var(--ink); --logo-mark: oklch(72% 0.16 263);
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:'Hanken Grotesk',system-ui,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  h1,h2,h3,h4{font-family:'Archivo',system-ui,sans-serif;margin:0;line-height:1.1;letter-spacing:-0.025em;font-weight:800}
+  p{text-wrap:pretty}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .tnum{font-variant-numeric:tabular-nums}
+  :focus-visible{outline:2px solid var(--brand-ring);outline-offset:2px;border-radius:6px}
+  :focus:not(:focus-visible){outline:none}
+  .skip{position:absolute;left:-999px;top:8px;background:var(--brand);color:var(--on-brand);padding:10px 16px;border-radius:10px;z-index:1000;font-weight:700}
+  .skip:focus{left:8px}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding-inline:28px}
+
+  /* ── Logo ── */
+  .logo{display:inline-flex;align-items:center;gap:12px}
+  .logo svg.mark{height:26px;width:auto;display:block}
+  .logo .lw path{fill:var(--logo-text)} .logo .lm path{fill:var(--logo-mark)}
+  .logo .acad{font-family:'Archivo';font-weight:800;font-size:12px;letter-spacing:.02em;color:var(--brand-strong);
+    padding-inline-start:12px;border-inline-start:1.5px solid var(--line-2);line-height:1}
+
+  /* ── Buttons ── */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.5px solid transparent;border-radius:12px;
+    padding:0 20px;font-size:15px;font-weight:800;font-family:'Archivo';letter-spacing:-0.01em;cursor:pointer;background:var(--brand);color:var(--on-brand);
+    transition:transform .14s var(--ease),filter .16s,background .16s,border-color .16s}
+  .btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+  .btn.soft{background:var(--brand-soft);color:var(--brand-strong)}
+  .btn.ghost{background:transparent;border-color:var(--line-2);color:var(--ink)}
+  .btn.ghost:hover{background:var(--paper-2);filter:none}
+  .btn.onnavy{background:var(--on-navy);color:var(--navy-deep)}
+  .btn.sm{min-height:38px;padding:0 14px;font-size:13.5px;border-radius:10px}
+  .btn.danger{background:transparent;border-color:var(--line-2);color:var(--danger)}
+  .iconbtn{min-width:46px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--card);border:1.5px solid var(--line);color:var(--ink-2);cursor:pointer;font-size:17px;transition:.15s}
+  .iconbtn:hover{color:var(--ink);border-color:var(--line-2)}
+
+  /* ── Header ── */
+  header.nav{position:sticky;top:0;z-index:40;background:color-mix(in oklch, var(--paper) 85%, transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav-in{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:22px;padding:14px 28px}
+  .nav-links{display:flex;gap:4px;margin-inline-start:14px}
+  .nav-links button{background:none;border:none;color:var(--ink-2);font-size:14.5px;font-weight:600;cursor:pointer;padding:9px 13px;border-radius:9px;font-family:'Hanken Grotesk'}
+  .nav-links button:hover{color:var(--ink);background:var(--paper-2)}
+  .nav-links button.on{color:var(--brand-strong);background:var(--brand-soft)}
+  .nav-right{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+  .avatar{width:42px;height:42px;border-radius:13px;background:var(--cov-blue);color:oklch(99% 0 0);display:flex;align-items:center;justify-content:center;font-weight:800;font-family:'Archivo';font-size:14px;border:none;cursor:pointer}
+
+  /* ── Hero ── */
+  .hero{position:relative;background:var(--paper);border-bottom:1px solid var(--line);overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--line-2) 1px, transparent 1.4px);background-size:26px 26px;opacity:.5;-webkit-mask-image:linear-gradient(to bottom, oklch(0% 0 0 /.8), transparent 85%);mask-image:linear-gradient(to bottom, oklch(0% 0 0 /.8), transparent 85%)}
+  .hero-in{position:relative;z-index:1;max-width:var(--maxw);margin:0 auto;padding:62px 28px 66px;display:grid;grid-template-columns:1.04fr .96fr;gap:52px;align-items:center}
+  .hero h1{font-size:clamp(34px,5vw,56px);font-weight:900;letter-spacing:-0.035em;max-width:13ch}
+  .hero .lead{color:var(--ink-2);font-size:clamp(16px,1.9vw,19px);max-width:46ch;margin:20px 0 0}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+
+  /* mission panel (o elemento memorável) */
+  .mp{background:linear-gradient(168deg,var(--navy),var(--navy-deep));border-radius:var(--r-xl);padding:24px 24px 20px;color:var(--on-navy);box-shadow:var(--sh-navy);position:relative;overflow:hidden}
+  .mp::after{content:"";position:absolute;inset:0;background:radial-gradient(600px 240px at 88% -10%, oklch(60% 0.2 262 / .5), transparent 60%);pointer-events:none}
+  .mp-head{position:relative;z-index:1;display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+  .mp-k{font-family:'Archivo';font-weight:800;font-size:14px;color:var(--on-navy-2);letter-spacing:.01em}
+  .mp-pct{font-family:'Archivo';font-weight:900;font-size:30px;color:var(--on-navy);letter-spacing:-0.03em}
+  .mp-svg{display:block;width:100%;height:auto;position:relative;z-index:1}
+  .mp-grid{stroke:oklch(100% 0 0 / .07);stroke-width:1}
+  .mp-track{fill:none;stroke:oklch(100% 0 0 / .16);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 9}
+  .mp-done{fill:none;stroke:url(#mpgrad);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 7px oklch(70% 0.15 235 / .6))}
+  .mp-node{fill:var(--navy-deep);stroke:oklch(100% 0 0 / .4);stroke-width:2.5}
+  .mp-node.on{fill:var(--velocity);stroke:var(--velocity)}
+  .mp-rocket path{fill:var(--on-navy)}
+  .mp-lbl{fill:var(--on-navy-2);font-family:'Hanken Grotesk';font-size:12px;font-weight:600}
+  .mp-foot{position:relative;z-index:1;display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;padding-top:14px;border-top:1px solid oklch(100% 0 0 / .1)}
+  .mp-foot span{font-size:13px;color:var(--on-navy-2);font-weight:600}
+  .mp-foot b{font-family:'Archivo';font-weight:800;color:var(--on-navy)}
+
+  /* ── Sections ── */
+  .sec{padding:54px 0}
+  .sec-head{margin-bottom:22px}
+  .sec-head h2{font-size:clamp(23px,3vw,30px);font-weight:900;letter-spacing:-0.03em}
+  .sec-head .sub{color:var(--ink-2);margin:8px 0 0;font-size:15.5px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+  .chip{min-height:38px;border:1.5px solid var(--line-2);background:transparent;border-radius:11px;padding:0 15px;font-size:14px;font-weight:700;font-family:'Archivo';letter-spacing:-0.01em;color:var(--ink-2);cursor:pointer;transition:.14s}
+  .chip:hover{color:var(--ink);border-color:var(--ink-3)}
+  .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+  /* ── Course grid ── */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .course{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;
+    display:flex;flex-direction:column;text-align:start;padding:0;font:inherit;color:inherit;transition:transform .18s var(--ease),border-color .18s,box-shadow .18s}
+  .course:hover{transform:translateY(-3px);border-color:var(--line-2);box-shadow:var(--sh)}
+  .cover{position:relative;height:138px;display:flex;align-items:center;justify-content:center}
+  .cover .mk{font-size:42px;filter:drop-shadow(0 6px 14px oklch(0% 0 0 / .28))}
+  .cover .cat{position:absolute;top:12px;inset-inline-start:12px;background:oklch(100% 0 0 / .9);color:var(--navy-deep);font-size:11px;font-weight:800;font-family:'Archivo';padding:5px 10px;border-radius:8px}
+  .cover .lvl{position:absolute;top:12px;inset-inline-end:12px;color:oklch(100% 0 0 / .92);font-size:11.5px;font-weight:700;font-family:'Archivo';letter-spacing:.01em}
+  .cov-blue{background:var(--cov-blue)} .cov-navy{background:var(--cov-navy)} .cov-cyan{background:var(--cov-cyan)}
+  .cov-violet{background:var(--cov-violet)} .cov-teal{background:var(--cov-teal)} .cov-amber{background:var(--cov-amber)}
+  .cbody{padding:16px 17px 15px;display:flex;flex-direction:column;flex:1}
+  .cbody h3{font-size:18.5px;font-weight:800;letter-spacing:-0.02em}
+  .cbody .cdesc{color:var(--ink-2);font-size:14px;margin:7px 0 0;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cmeta{display:flex;align-items:center;gap:8px;margin-top:13px;color:var(--ink-3);font-size:13px;font-weight:700;font-family:'Archivo'}
+  .cmeta .d{opacity:.45}
+  .cstat{display:flex;justify-content:space-between;align-items:center;padding:0 17px 14px;color:var(--ink-3);font-size:12.5px;font-weight:700}
+  .cstat .pl{color:var(--ink-2)}
+  .ctrack{height:4px;background:var(--paper-2);position:relative}
+  .ctrack>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--brand),var(--velocity));border-radius:0 4px 4px 0}
+
+  /* featured course */
+  .course.feat{grid-column:1 / -1;flex-direction:row;align-items:stretch}
+  .course.feat .cover{height:auto;width:290px;flex-shrink:0}
+  .course.feat .cover .mk{font-size:62px}
+  .course.feat .fbody{padding:26px 28px;display:flex;flex-direction:column;flex:1;justify-content:center}
+  .course.feat .tagrow{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .course.feat .resume{font-size:11.5px;font-weight:800;font-family:'Archivo';letter-spacing:.06em;color:var(--brand-strong);text-transform:uppercase}
+  .course.feat h3{font-size:clamp(22px,2.6vw,28px);font-weight:900;letter-spacing:-0.03em}
+  .course.feat .cdesc{font-size:15px;max-width:60ch;-webkit-line-clamp:2}
+  .course.feat .fmeta{display:flex;align-items:center;gap:16px;margin-top:18px;flex-wrap:wrap}
+  .course.feat .ftrack{flex:1;min-width:160px;height:8px;border-radius:999px;background:var(--paper-2);overflow:hidden;position:relative}
+  .course.feat .ftrack>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--brand),var(--velocity));border-radius:999px}
+  .course.feat .fpct{font-family:'Archivo';font-weight:800;font-size:14px;color:var(--ink-2)}
+
+  /* ── States ── */
+  .skeleton{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+  .skeleton .sk{background:linear-gradient(90deg,var(--paper-2),var(--line),var(--paper-2));background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  .state{grid-column:1/-1;text-align:center;padding:58px 24px;background:var(--card);border:1.5px dashed var(--line-2);border-radius:var(--r-lg)}
+  .state .ic{font-size:42px}
+  .state h3{font-size:20px;margin:12px 0 0;font-weight:800}
+  .state p{color:var(--ink-2);margin:7px auto 0;max-width:44ch}
+  .state .btn{margin-top:18px}
+  .state[role="alert"]{border-color:var(--danger);border-style:solid}
+
+  /* ── Player ── */
+  .crumbs{color:var(--ink-2);font-size:14px;font-weight:600;padding:28px 0 4px}
+  .crumbs button{background:none;border:none;color:var(--brand-strong);font-weight:800;cursor:pointer;font-size:14px;font-family:'Archivo';padding:0}
+  .player-grid{display:grid;grid-template-columns:1fr 372px;gap:26px;align-items:start;padding-bottom:52px}
+  .vwrap{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-sm)}
+  .video{position:relative;aspect-ratio:16/9;background:radial-gradient(640px 320px at 50% 36%, var(--navy), var(--navy-deep) 74%);display:flex;align-items:center;justify-content:center}
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .ph{position:relative;z-index:2;text-align:center;color:var(--on-navy-2);font-size:14.5px}
+  .ph .yt{width:70px;height:70px;border-radius:50%;background:oklch(63% 0.25 25);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 10px 30px oklch(63% 0.25 25 / .45)}
+  .ph .yt svg{width:30px;height:30px;margin-inline-start:3px}
+  .v-body{padding:22px 24px 24px}
+  .v-body .km{display:flex;align-items:center;gap:9px;color:var(--ink-3);font-size:13px;font-weight:700;font-family:'Archivo'}
+  .v-body h1{font-size:clamp(21px,2.6vw,26px);font-weight:900;letter-spacing:-0.03em;margin:10px 0 0}
+  .v-body .ptxt{color:var(--ink-2);font-size:15px;margin:12px 0 0}
+  .v-actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:22px;align-items:center}
+  .done-pill{display:inline-flex;align-items:center;gap:7px;color:var(--success);font-weight:800;font-family:'Archivo';font-size:13.5px}
+
+  .outline{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-sm);overflow:hidden;position:sticky;top:84px}
+  .ol-head{padding:20px 20px 18px;border-bottom:1px solid var(--line)}
+  .ol-head h2{font-size:16.5px;font-weight:800;letter-spacing:-0.02em}
+  .ol-head .sub{color:var(--ink-2);font-size:13px;margin-top:4px;font-weight:600}
+  .ol-head .hbar{height:8px;border-radius:999px;background:var(--paper-2);overflow:hidden;margin-top:14px;position:relative}
+  .ol-head .hbar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--brand),var(--velocity));border-radius:999px}
+  .ol-head .hbar-l{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:8px;font-weight:700;font-family:'Archivo'}
+  .mod-h{padding:13px 20px 8px;font-family:'Archivo';font-weight:800;font-size:12px;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
+  .trail{position:relative;padding:2px 0 8px}
+  .les{position:relative;display:flex;align-items:center;gap:13px;padding:11px 20px 11px 20px;cursor:pointer;background:none;border:none;width:100%;text-align:start;font:inherit;color:inherit;min-height:48px;transition:background .14s}
+  .les::before{content:"";position:absolute;left:30px;top:-4px;bottom:-4px;width:2px;background:var(--line);z-index:0}
+  .les:first-child::before{top:50%}
+  .les:last-child::before{bottom:50%}
+  .les.ok::before{background:var(--velocity)}
+  .les:hover{background:var(--paper-2)}
+  .les.cur{background:var(--brand-soft)}
+  .les .mk{position:relative;z-index:1;width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;font-family:'Archivo';background:var(--card);border:2px solid var(--line-2);color:var(--ink-3)}
+  .les.cur .mk{background:var(--card);border-color:var(--brand);color:var(--brand)}
+  .les.ok .mk{background:var(--velocity);border-color:var(--velocity);color:var(--navy-deep)}
+  .les .tt{font-size:14px;font-weight:500;color:var(--ink);flex:1}
+  .les.cur .tt{font-weight:700}
+  .les .du{font-size:12px;color:var(--ink-3);font-weight:700;font-family:'Archivo'}
+
+  /* ── Forms / modal ── */
+  .modal{position:fixed;inset:0;background:oklch(18% 0.04 265 / .55);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:100;overflow:auto;padding:5vh 16px}
+  .modal.open{display:flex;animation:fade .2s var(--ease)}
+  .box{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--sh);width:100%;max-width:450px;padding:28px}
+  .box.wide{max-width:740px}
+  .box h2{font-size:22px;font-weight:900;letter-spacing:-0.03em}
+  .box .sub{color:var(--ink-2);font-size:14px;margin:6px 0 18px}
+  label{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin:14px 0 6px;font-family:'Archivo'}
+  input,select,textarea{width:100%;background:var(--paper);border:1.5px solid var(--line-2);border-radius:11px;padding:12px 14px;color:var(--ink);font-size:16px;font-family:inherit;outline:none;transition:border-color .15s}
+  input:focus,select:focus,textarea:focus{border-color:var(--brand-ring)}
+  textarea{min-height:84px;resize:vertical;line-height:1.5}
+  .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+  .msg{font-size:13.5px;margin-top:12px;padding:10px 12px;border-radius:10px;display:none}
+  .msg.err{display:block;background:oklch(56% 0.2 25 / .12);border:1px solid oklch(56% 0.2 25 / .3);color:var(--danger)}
+  .msg.ok{display:block;background:var(--success-soft);border:1px solid var(--success);color:var(--success)}
+
+  /* ── Admin ── */
+  .adm-course{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;display:flex;align-items:center;gap:14px}
+  .adm-course .em{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:23px;color:oklch(100% 0 0);flex-shrink:0}
+  .adm-course h3{font-size:16.5px;font-weight:800}
+  .adm-course .mt{color:var(--ink-3);font-size:12.5px;font-weight:700;font-family:'Archivo';margin-top:3px}
+  .adm-course .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .adm-mod{border:1.5px solid var(--line);border-radius:var(--r);margin-top:12px;overflow:hidden}
+  .adm-mod .mh{background:var(--paper-2);padding:11px 15px;font-family:'Archivo';font-weight:800;font-size:14px;display:flex;align-items:center;gap:10px}
+  .adm-les{display:flex;align-items:center;gap:10px;padding:10px 15px;border-top:1px solid var(--line);font-size:14px}
+  .adm-les .yt{font-size:11px;color:var(--ink-3);font-weight:700;font-family:'Archivo'}
+  .tag{font-size:11px;font-weight:800;font-family:'Archivo';background:var(--brand-soft);color:var(--brand-strong);padding:3px 9px;border-radius:8px}
+
+  footer{background:var(--navy-deep);color:var(--on-navy-2);margin-top:30px;--logo-text:var(--on-navy);--logo-mark:oklch(72% 0.16 263)}
+  .foot-in{max-width:var(--maxw);margin:0 auto;padding:40px 28px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+  .foot-in .acad{border-color:oklch(100% 0 0 / .2);color:var(--on-navy)}
+  .foot-in small{color:var(--on-navy-2);font-size:12.5px}
+
+  .view{display:none}.view.on{display:block}
+  .view.on.anim{animation:rise .4s var(--ease)}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy-deep);color:var(--on-navy);padding:13px 20px;border-radius:12px;font-weight:700;font-size:14px;box-shadow:var(--sh-navy);z-index:200;display:none}
+  .toast.show{display:block;animation:rise .25s var(--ease)}
+
+  @media(max-width:920px){
+    .hero-in{grid-template-columns:1fr;gap:32px}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .course.feat{flex-direction:column}.course.feat .cover{width:100%;height:150px}
+    .player-grid{grid-template-columns:1fr}.outline{position:static}
+    .nav-links{display:none}
+  }
+  @media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{padding-inline:20px}.nav-in{padding:12px 20px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main-content">Pular para o conteúdo</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="up-logo">
+    <g class="lw">
+      <path d="M37.76,5.86h2.8V16.41a4.38,4.38,0,0,0,1.06,3.16,4.24,4.24,0,0,0,5.75,0,4.44,4.44,0,0,0,1.06-3.15V5.86h2.8V16.63a6.44,6.44,0,0,1-.83,3.25,5.9,5.9,0,0,1-2.35,2.27,8.21,8.21,0,0,1-7.11,0,5.9,5.9,0,0,1-2.35-2.27,6.44,6.44,0,0,1-.83-3.25Z"/>
+      <path d="M61.9,11.15A5.31,5.31,0,0,1,64,13.36a7.44,7.44,0,0,1,.73,3.37A7,7,0,0,1,64,20a5.35,5.35,0,0,1-2.11,2.21,6.31,6.31,0,0,1-3.21.79,4.92,4.92,0,0,1-2.3-.64v5.47l-2.77.27V10.69H55l.59.79a5.61,5.61,0,0,1,1.54-.83,4.6,4.6,0,0,1,1.53-.28A6.35,6.35,0,0,1,61.9,11.15ZM61,19.52a4.36,4.36,0,0,0,.86-2.79A4.66,4.66,0,0,0,61,13.84a2.79,2.79,0,0,0-2.35-1.1,3.6,3.6,0,0,0-1.2.2,4.37,4.37,0,0,0-1.1.59v6.34a3.85,3.85,0,0,0,2.3.74A2.8,2.8,0,0,0,61,19.52Z"/>
+      <path d="M66,21.68l.62-2.23a12.29,12.29,0,0,0,2,.77,7.62,7.62,0,0,0,2.17.34,4.64,4.64,0,0,0,2.5-.55,1.8,1.8,0,0,0,.4-2.75,4.5,4.5,0,0,0-1.2-1c-.49-.28-1.19-.65-2.12-1.12a14,14,0,0,1-3.5-2.36A4,4,0,0,1,65.69,9.9a3.92,3.92,0,0,1,.68-2.27,4.55,4.55,0,0,1,1.95-1.58,7.15,7.15,0,0,1,3-.58,8.89,8.89,0,0,1,2.36.33,12.68,12.68,0,0,1,2.24.85L75,8.86a12.5,12.5,0,0,0-1.74-.69,6.07,6.07,0,0,0-1.82-.25,4,4,0,0,0-2.11.49,1.61,1.61,0,0,0-.81,1.46,1.9,1.9,0,0,0,.43,1.23,4.15,4.15,0,0,0,1.14.94c.47.27,1.21.66,2.21,1.17a24.49,24.49,0,0,1,2.54,1.48,5.72,5.72,0,0,1,1.56,1.58,3.91,3.91,0,0,1,.6,2.17,4,4,0,0,1-.71,2.37,4.72,4.72,0,0,1-2.12,1.62,8.66,8.66,0,0,1-3.35.58,10,10,0,0,1-2.62-.43A7.45,7.45,0,0,1,66,21.68Z"/>
+      <path d="M89.59,16.6v.82H81.27q.38,3.22,3.84,3.22a5.4,5.4,0,0,0,1.72-.26,14.86,14.86,0,0,0,1.82-.81l.84,2A7.6,7.6,0,0,1,85.06,23a6.83,6.83,0,0,1-5-1.7,6.17,6.17,0,0,1-1.72-4.61,7.37,7.37,0,0,1,.71-3.31,5.23,5.23,0,0,1,2-2.21,5.94,5.94,0,0,1,3.13-.79,4.74,4.74,0,0,1,4,1.75A7.12,7.12,0,0,1,89.59,16.6Zm-8.27-1h5.59a3.79,3.79,0,0,0-.91-2.1,2.46,2.46,0,0,0-1.86-.72,2.57,2.57,0,0,0-1.92.75A3.54,3.54,0,0,0,81.32,15.56Z"/>
+      <path d="M93.94,5.22V22.69H91.17V5.49Z"/><path d="M99.33,5.22V22.69H96.56V5.49Z"/>
+      <path d="M112.54,16.6v.82h-8.32q.38,3.22,3.84,3.22a5.36,5.36,0,0,0,1.72-.26,14.86,14.86,0,0,0,1.82-.81l.84,2A7.58,7.58,0,0,1,108,23a6.83,6.83,0,0,1-5-1.7,6.21,6.21,0,0,1-1.72-4.61,7.37,7.37,0,0,1,.71-3.31,5.23,5.23,0,0,1,2-2.21,5.94,5.94,0,0,1,3.13-.79,4.77,4.77,0,0,1,4,1.75A7.17,7.17,0,0,1,112.54,16.6Zm-8.27-1h5.6a3.86,3.86,0,0,0-.92-2.1,2.46,2.46,0,0,0-1.86-.72,2.53,2.53,0,0,0-1.91.75A3.49,3.49,0,0,0,104.27,15.56Z"/>
+      <path d="M117.14,15v7.65h-2.77v-12h1.48l.92,2a11.49,11.49,0,0,1,2-1.36,4.44,4.44,0,0,1,2-.62l.57,2.23a4.62,4.62,0,0,0-2.08.61A11,11,0,0,0,117.14,15Z"/>
+    </g>
+    <g class="lm">
+      <path d="M25.21.16,10.54,7.51a.9.9,0,0,0,.09,1.65l6.93,2.6,4,6.23a.9.9,0,0,0,1.63-.25L27.32,1.87A1.49,1.49,0,0,0,25.21.16Z"/>
+      <path d="M14.11,14.15,2.82,28.08A1.18,1.18,0,0,0,3,29.74H3a1.17,1.17,0,0,0,1.65-.18L15.94,15.63l-.67-1Z"/>
+      <path d="M3.27,6.09A14.71,14.71,0,0,0,1.75,22.28h0a1.18,1.18,0,0,0,2,.18l6.36-7.85-2.32-.88L3.08,19.49A12.31,12.31,0,0,1,14.65,3l3.11-1.54a.27.27,0,0,0-.07-.5A14.71,14.71,0,0,0,3.27,6.09Z"/>
+      <path d="M26.07,24.55a14.67,14.67,0,0,1-15.51,4.86h0A1.18,1.18,0,0,1,10,27.54l6.36-7.85,1.34,2.08L13,27.53A12.32,12.32,0,0,0,26.72,12.79l.86-3.36a.26.26,0,0,1,.5,0A14.65,14.65,0,0,1,26.07,24.55Z"/>
+    </g>
+  </g>
+  <g id="up-rocket">
+    <path d="M25.21.16,10.54,7.51a.9.9,0,0,0,.09,1.65l6.93,2.6,4,6.23a.9.9,0,0,0,1.63-.25L27.32,1.87A1.49,1.49,0,0,0,25.21.16Z"/>
+    <path d="M14.11,14.15,2.82,28.08A1.18,1.18,0,0,0,3,29.74H3a1.17,1.17,0,0,0,1.65-.18L15.94,15.63l-.67-1Z"/>
+    <path d="M3.27,6.09A14.71,14.71,0,0,0,1.75,22.28h0a1.18,1.18,0,0,0,2,.18l6.36-7.85-2.32-.88L3.08,19.49A12.31,12.31,0,0,1,14.65,3l3.11-1.54a.27.27,0,0,0-.07-.5A14.71,14.71,0,0,0,3.27,6.09Z"/>
+    <path d="M26.07,24.55a14.67,14.67,0,0,1-15.51,4.86h0A1.18,1.18,0,0,1,10,27.54l6.36-7.85,1.34,2.08L13,27.53A12.32,12.32,0,0,0,26.72,12.79l.86-3.36a.26.26,0,0,1,.5,0A14.65,14.65,0,0,1,26.07,24.55Z"/>
+  </g>
+</defs></svg>
+
+<header class="nav"><div class="nav-in">
+  <a class="logo" href="#" onclick="ir('catalogo');return false" aria-label="UpSeller Academy — início">
+    <svg class="mark" viewBox="0 0 122 30"><use href="#up-logo"/></svg>
+    <span class="acad">Academy</span>
+  </a>
+  <nav class="nav-links" aria-label="Principal">
+    <button id="nav-catalogo" class="on" onclick="ir('catalogo')">Cursos</button>
+    <button id="nav-admin" style="display:none" onclick="ir('admin')">Gerenciar</button>
+  </nav>
+  <div class="nav-right">
+    <button class="iconbtn" id="themebtn" onclick="toggleTema()" aria-label="Alternar tema claro/escuro">🌙</button>
+    <button class="btn soft sm" id="loginbtn" onclick="abrirLogin()">Entrar</button>
+    <button class="avatar" id="avatarbtn" style="display:none" onclick="sair()" title="Sair" aria-label="Sair da conta">?</button>
+  </div>
+</div></header>
+
+<main id="main-content">
+  <section id="view-catalogo" class="view on">
+    <div class="hero"><div class="hero-in">
+      <div>
+        <h1>A base de treinamento do time UpSeller.</h1>
+        <p class="lead">Cursos em vídeo sobre atendimento, operações e integrações. Comece por onde faz sentido e acompanhe sua trajetória, aula a aula.</p>
+        <div class="hero-cta">
+          <button class="btn" onclick="rolarCatalogo()">Explorar cursos</button>
+          <button class="btn ghost" id="hero-continuar" style="display:none" onclick="continuar()">Continuar de onde parei</button>
+        </div>
+      </div>
+      <div class="mp" id="mission" aria-label="Sua trajetória de aprendizado"></div>
+    </div></div>
+
+    <div class="wrap sec" id="catalogo-sec">
+      <div class="sec-head"><h2>Catálogo de cursos</h2><p class="sub" id="catalogo-sub">Escolha um curso para começar ou continuar.</p></div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="view-curso" class="view">
+    <div class="wrap"><nav class="crumbs" aria-label="Trilha"><button onclick="ir('catalogo')">Cursos</button> <span aria-hidden="true">›</span> <span id="crumb-curso"></span></nav></div>
+    <div class="wrap"><div class="player-grid" id="player-grid"></div></div>
+  </section>
+
+  <section id="view-admin" class="view">
+    <div class="wrap sec">
+      <div class="sec-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div><h2>Gerenciar cursos</h2><p class="sub">Crie cursos, módulos e aulas. Cole o link do YouTube em cada aula.</p></div>
+        <button class="btn" onclick="modalCurso()">+ Novo curso</button>
+      </div>
+      <div id="admin-list" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="foot-in">
+  <a class="logo" href="#" onclick="ir('catalogo');return false">
+    <svg class="mark" viewBox="0 0 122 30"><use href="#up-logo"/></svg><span class="acad">Academy</span>
+  </a>
+  <small>Hospedagem GitHub Pages · Dados no Supabase · Vídeos via YouTube</small>
+</div></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modal-box"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ═══════════════ CONFIG ═══════════════ */
+// Só a chave PÚBLICA (anon) fica no site — ela é feita para isso. A chave
+// service NÃO é mais usada aqui. Escrita e login passam por funções (RPC)
+// no Supabase, protegidas por RLS. Ver SQL_academy.sql.
+const SB   = 'https://mqmfddozbqdujcbjbuqm.supabase.co';
+const ANON = 'sb_publishable_N9empCAKa-IOpo1iUVO0tA_mHrszSgh';
+
+/* ═══════════════ API ═══════════════ */
+async function req(method, path, body){
+  const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 15000);
+  try{
+    const r = await fetch(`${SB}/rest/v1/${path}`, { method, signal:ctrl.signal,
+      headers:{ apikey:ANON, Authorization:`Bearer ${ANON}`, 'Content-Type':'application/json' },
+      body: body?JSON.stringify(body):undefined });
+    if(!r.ok){ let msg='HTTP '+r.status; try{ const j=await r.json(); if(j && j.message) msg=j.message; }catch(_){ } throw new Error(msg); }
+    const txt = await r.text(); return txt?JSON.parse(txt):[];
+  } finally { clearTimeout(t); }
+}
+const sel=(p)=>req('GET', p);                 // leitura pública (anon + RLS select)
+const rpc=(fn,args)=>req('POST', 'rpc/'+fn, args||{});
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _auth=null;  // {email,senha} do gestor — só em memória, nunca no localStorage
+
+/* ═══════════════ SESSÃO / TEMA ═══════════════ */
+let U = null;
+try{ U = JSON.parse(localStorage.getItem('academy_sessao')||'null'); }catch(e){}
+function papelSuper(){ return U && (U.is_super_gestor || U.is_gestor); }
+function aplicarTema(t){ document.documentElement.setAttribute('data-theme', t); document.getElementById('themebtn').textContent = t==='dark'?'☀️':'🌙'; try{ localStorage.setItem('academy_tema', t); }catch(e){} }
+function toggleTema(){ aplicarTema(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'); if(document.getElementById('view-catalogo').classList.contains('on')) renderMission(); }
+(function initTema(){ let t; try{ t = localStorage.getItem('academy_tema'); }catch(e){} if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'; aplicarTema(t); })();
+function refreshConta(){
+  const logged=!!U;
+  document.getElementById('loginbtn').style.display = logged?'none':'';
+  const av=document.getElementById('avatarbtn'); av.style.display=logged?'flex':'none';
+  if(logged) av.textContent=(U.apelido||U.nome||'?').trim().slice(0,2).toUpperCase();
+  document.getElementById('nav-admin').style.display = papelSuper()?'':'none';
+}
+
+/* ═══════════════ TOAST / MODAL ═══════════════ */
+let _tt;
+function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(_tt); _tt=setTimeout(()=>el.classList.remove('show'),2600); }
+let _lastFocus=null;
+function abrirModal(html){ _lastFocus=document.activeElement; document.getElementById('modal-box').innerHTML=html; const m=document.getElementById('modal'); m.classList.add('open'); const f=m.querySelector('input,select,textarea,button'); if(f) f.focus(); }
+function fecharModal(){ document.getElementById('modal').classList.remove('open'); if(_lastFocus)_lastFocus.focus(); }
+document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') fecharModal(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') fecharModal(); });
+
+/* ═══════════════ ROUTER ═══════════════ */
+function ir(v, anim){
+  ['catalogo','curso','admin'].forEach(x=>{ const el=document.getElementById('view-'+x); el.classList.toggle('on', x===v); el.classList.toggle('anim', x===v && anim!==false); });
+  document.getElementById('nav-catalogo').classList.toggle('on', v==='catalogo');
+  document.getElementById('nav-admin').classList.toggle('on', v==='admin');
+  window.scrollTo({top:0,behavior:'instant'});
+  if(v==='catalogo') carregarCatalogo();
+  if(v==='admin') carregarAdmin();
+}
+function rolarCatalogo(){ document.getElementById('catalogo-sec').scrollIntoView({behavior:'smooth'}); }
+
+/* ═══════════════ DADOS ═══════════════ */
+const DEMO = [
+  {id:'d1',titulo:'Primeiros passos no UpSeller',descricao:'Login, perfis e navegação pelo painel.',categoria:'Onboarding',nivel:'Básico',emoji:'🚀',cor:'blue',_demo:true,_aulas:6,_dur:'42 min'},
+  {id:'d2',titulo:'Gestão de Atendimento ao Cliente',descricao:'Fila, distribuição, SLA e AnyDesk no dia a dia.',categoria:'Atendimento',nivel:'Intermediário',emoji:'🎧',cor:'navy',_demo:true,_aulas:9,_dur:'1h 05min'},
+  {id:'d3',titulo:'Cumprimento de Pedidos',descricao:'Do pedido ao envio: status e dedução de estoque.',categoria:'Operações',nivel:'Intermediário',emoji:'📦',cor:'cyan',_demo:true,_aulas:8,_dur:'58 min'},
+  {id:'d4',titulo:'Marketplaces e Logística',descricao:'Shopee, Mercado Livre, TikTok Shop e armazéns.',categoria:'Integrações',nivel:'Intermediário',emoji:'🔗',cor:'violet',_demo:true,_aulas:7,_dur:'51 min'},
+  {id:'d5',titulo:'Estoque e Regras de Mapeamento',descricao:'SKU idêntico vs. apelido, reservas e Sem Estoque.',categoria:'Operações',nivel:'Avançado',emoji:'🏷️',cor:'teal',_demo:true,_aulas:5,_dur:'36 min'},
+  {id:'d6',titulo:'Nota Fiscal Eletrônica',descricao:'Emissão vinculada ao pedido e conferência.',categoria:'Financeiro',nivel:'Intermediário',emoji:'🧾',cor:'amber',_demo:true,_aulas:6,_dur:'44 min'},
+];
+let _cursos=[], _catAtual='Todos', _ehDemo=false, _prog={};
+
+async function carregarProgresso(){
+  _prog={}; if(!U) return;
+  try{ const r=await sel(`academy_progresso?colaborador_id=eq.${U.id}&concluida=eq.true&select=aula_id`); r.forEach(x=>_prog[x.aula_id]=true); }catch(e){}
+}
+async function carregarCatalogo(){
+  const grid=document.getElementById('grid');
+  grid.innerHTML = Array.from({length:3}).map(()=>`<div class="skeleton"><div class="sk" style="height:138px"></div><div style="padding:16px"><div class="sk" style="height:18px;width:70%;border-radius:6px"></div><div class="sk" style="height:12px;width:95%;border-radius:6px;margin-top:10px"></div><div class="sk" style="height:12px;width:40%;border-radius:6px;margin-top:14px"></div></div></div>`).join('');
+  try{
+    await carregarProgresso();
+    const cursos = await sel(`academy_cursos?publicado=eq.true&select=*,academy_modulos(id,academy_aulas(id))&order=ordem.asc`);
+    if(cursos && cursos.length){
+      _ehDemo=false;
+      _cursos = cursos.map(c=>{
+        const aulas=[]; (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).forEach(a=>aulas.push(a.id)));
+        const feitas=aulas.filter(id=>_prog[id]).length;
+        return {...c,_aulaIds:aulas,_aulas:aulas.length,_feitas:feitas,_pct:aulas.length?Math.round(feitas/aulas.length*100):0};
+      });
+    } else { _ehDemo=true; _cursos=DEMO.map(c=>({...c,_pct:0,_feitas:0})); }
+    renderChips(); renderGrid(); renderMission(); renderContinuar();
+  }catch(e){
+    _cursos=[]; renderMission();
+    grid.innerHTML = `<div class="state" role="alert"><div class="ic">⚠️</div><h3>Não foi possível carregar os cursos</h3><p>${esc(e.message)}. Verifique se o <b>SQL_academy.sql</b> foi executado no Supabase.</p><button class="btn" onclick="carregarCatalogo()">Tentar de novo</button></div>`;
+  }
+}
+
+/* painel de trajetória — rocket na posição do seu progresso real */
+function renderMission(){
+  const el=document.getElementById('mission'); if(!el) return;
+  const nCursos=_cursos.length;
+  const nAulas=_cursos.reduce((s,c)=>s+(c._aulas||0),0);
+  const nCats=new Set(_cursos.map(c=>c.categoria).filter(Boolean)).size||0;
+  const feitas=U?_cursos.reduce((s,c)=>s+(c._feitas||0),0):0;
+  const p=(U&&nAulas)?Math.min(1,feitas/nAulas):0;
+  const pct=Math.round(p*100);
+  const d='M38,236 C150,238 196,150 262,126 S392,92 426,58';
+  el.innerHTML = `
+    <div class="mp-head"><span class="mp-k">${U?'Sua trajetória':'Comece sua trajetória'}</span><span class="mp-pct tnum">${U?pct+'%':'0%'}</span></div>
+    <svg class="mp-svg" viewBox="0 0 460 270" role="img" aria-label="${U?('Progresso de '+pct+' por cento'):'Trajetória de aprendizado'}">
+      <defs><linearGradient id="mpgrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="oklch(60% 0.2 262)"/><stop offset="1" stop-color="oklch(75% 0.14 222)"/></linearGradient></defs>
+      <line class="mp-grid" x1="38" y1="250" x2="430" y2="250"/><line class="mp-grid" x1="38" y1="188" x2="430" y2="188"/><line class="mp-grid" x1="38" y1="126" x2="430" y2="126"/><line class="mp-grid" x1="38" y1="64" x2="430" y2="64"/>
+      <path id="mp-track" class="mp-track" d="${d}"/>
+      <path id="mp-done" class="mp-done" d="${d}"/>
+      <g id="mp-nodes"></g>
+      <g id="mp-rocket" class="mp-rocket"><use href="#up-rocket"/></g>
+      <text class="mp-lbl" x="34" y="266">Início</text><text class="mp-lbl" x="430" y="46" text-anchor="end">Domínio</text>
+    </svg>
+    <div class="mp-foot"><span><b>${nCursos}</b> cursos</span><span><b>${nAulas}</b> aulas</span>${nCats?`<span><b>${nCats}</b> categorias</span>`:''}${U?`<span><b>${feitas}</b> concluídas</span>`:''}</div>`;
+  requestAnimationFrame(()=>{
+    const track=el.querySelector('#mp-track'), done=el.querySelector('#mp-done'), rocket=el.querySelector('#mp-rocket'), nodesG=el.querySelector('#mp-nodes');
+    if(!track||!track.getTotalLength) return;
+    const L=track.getTotalLength();
+    done.style.strokeDasharray=L; done.style.strokeDashoffset=L*(1-p);
+    [0,0.4,0.72,1].forEach(f=>{ const pt=track.getPointAtLength(L*f); const c=document.createElementNS('http://www.w3.org/2000/svg','circle'); c.setAttribute('cx',pt.x); c.setAttribute('cy',pt.y); c.setAttribute('r',5.5); c.setAttribute('class','mp-node'+(p>=f-0.001?' on':'')); nodesG.appendChild(c); });
+    const pt=track.getPointAtLength(L*p);
+    rocket.setAttribute('transform',`translate(${pt.x},${pt.y}) scale(0.92) translate(-15,-15)`);
+  });
+}
+
+function renderChips(){
+  const cats=['Todos',...Array.from(new Set(_cursos.map(c=>c.categoria).filter(Boolean)))];
+  if(!cats.includes(_catAtual)) _catAtual='Todos';
+  document.getElementById('chips').innerHTML = cats.map(c=>`<button class="chip ${c===_catAtual?'on':''}" onclick="filtrar('${esc(c)}')">${esc(c)}</button>`).join('');
+}
+function filtrar(c){ _catAtual=c; renderChips(); renderGrid(); }
+
+function cardCurso(c){
+  const dur=c._dur||'';
+  const pctLabel=c._demo?'Exemplo':(c._pct===100?'Concluído':c._pct>0?'Em andamento':'Não iniciado');
+  return `<button class="course" onclick="abrirCurso('${c.id}')" aria-label="Abrir curso ${esc(c.titulo)}">
+    <div class="cover cov-${esc(c.cor||'blue')}">
+      ${c.categoria?`<span class="cat">${esc(c.categoria)}</span>`:''}${c.nivel?`<span class="lvl">${esc(c.nivel)}</span>`:''}
+      <span class="mk" aria-hidden="true">${esc(c.emoji||'🎓')}</span>
+    </div>
+    <div class="cbody"><h3>${esc(c.titulo)}</h3><p class="cdesc">${esc(c.descricao||'')}</p>
+      <div class="cmeta"><span>${c._aulas||0} aulas</span>${dur?`<span class="d">·</span><span>${esc(dur)}</span>`:''}</div>
+    </div>
+    <div class="cstat"><span class="pl">${pctLabel}</span><span class="tnum">${c._demo?'':c._pct+'%'}</span></div>
+    <div class="ctrack"><i style="width:${c._demo?2:Math.max(c._pct,2)}%"></i></div>
+  </button>`;
+}
+function cardFeatured(c){
+  const resume = c._pct>0 ? 'Continuar' : 'Começar agora';
+  return `<button class="course feat cov-${esc(c.cor||'blue')}" onclick="abrirCurso('${c.id}')" aria-label="Abrir curso ${esc(c.titulo)}" style="background:var(--card)">
+    <div class="cover cov-${esc(c.cor||'blue')}"><span class="mk" aria-hidden="true">${esc(c.emoji||'🎓')}</span>${c.nivel?`<span class="lvl">${esc(c.nivel)}</span>`:''}</div>
+    <div class="fbody">
+      <div class="tagrow"><span class="resume">${resume}</span>${c.categoria?`<span class="cmeta" style="margin:0"><span>${esc(c.categoria)}</span></span>`:''}</div>
+      <h3>${esc(c.titulo)}</h3>
+      <p class="cdesc">${esc(c.descricao||'')}</p>
+      <div class="fmeta">
+        <span class="cmeta" style="margin:0"><span>${c._aulas||0} aulas</span><span class="d">·</span><span>${c._feitas||0} concluídas</span></span>
+        <div class="ftrack"><i style="width:${Math.max(c._pct,3)}%"></i></div>
+        <span class="fpct tnum">${c._pct}%</span>
+      </div>
+    </div>
+  </button>`;
+}
+function renderGrid(){
+  const grid=document.getElementById('grid');
+  document.getElementById('catalogo-sub').textContent = _ehDemo
+    ? 'Exemplos de layout — cadastre seus cursos em "Gerenciar" para substituí-los.'
+    : 'Escolha um curso para começar ou continuar.';
+  let lista=_cursos.filter(c=>_catAtual==='Todos'||c.categoria===_catAtual);
+  if(!lista.length){
+    grid.innerHTML = `<div class="state"><div class="ic">📚</div><h3>Nenhum curso por aqui ainda</h3><p>${papelSuper()?'Crie o primeiro curso e comece a montar as aulas.':'Em breve novos cursos serão publicados aqui.'}</p>${papelSuper()?'<button class="btn" onclick="ir(&quot;admin&quot;)">+ Criar curso</button>':''}</div>`;
+    return;
+  }
+  // destaque: curso em andamento (ou o primeiro) só na aba "Todos" e fora do modo demo
+  let feat=null;
+  if(_catAtual==='Todos' && !_ehDemo){ feat = _cursos.find(c=>c._pct>0 && c._pct<100) || null; }
+  let html='';
+  if(feat){ html+=cardFeatured(feat); lista=lista.filter(c=>c.id!==feat.id); }
+  html+=lista.map(cardCurso).join('');
+  grid.innerHTML=html;
+}
+function renderContinuar(){
+  const emand=_cursos.find(c=>!c._demo && c._pct>0 && c._pct<100);
+  const btn=document.getElementById('hero-continuar');
+  if(emand){ btn.style.display=''; btn.onclick=()=>abrirCurso(emand.id); } else btn.style.display='none';
+}
+function continuar(){ const c=_cursos.find(c=>!c._demo && c._pct>0 && c._pct<100); if(c) abrirCurso(c.id); }
+
+/* ═══════════════ CURSO / PLAYER ═══════════════ */
+let _curso=null, _aulas=[], _aulaAtual=null;
+async function abrirCurso(id){
+  const curso=_cursos.find(c=>c.id===id);
+  if(curso && curso._demo){ abrirLogin('Entre e cadastre cursos reais em "Gerenciar" para assistir às aulas.'); return; }
+  ir('curso');
+  document.getElementById('player-grid').innerHTML = `<div class="skeleton" style="aspect-ratio:16/9"></div><div class="skeleton" style="height:340px"></div>`;
+  try{
+    const c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`))[0];
+    if(!c){ toast('Curso não encontrado'); ir('catalogo'); return; }
+    (c.academy_modulos||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+    (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0)));
+    _curso=c; _aulas=[]; (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).forEach(a=>_aulas.push({...a,_mod:m.titulo})));
+    await carregarProgresso();
+    document.getElementById('crumb-curso').innerHTML = `${c.categoria?esc(c.categoria)+' › ':''}<b style="color:var(--ink)">${esc(c.titulo)}</b>`;
+    _aulaAtual = _aulas.find(a=>!_prog[a.id]) || _aulas[0] || null;
+    renderPlayer();
+  }catch(e){
+    document.getElementById('player-grid').innerHTML = `<div class="state" role="alert" style="grid-column:1/-1"><div class="ic">⚠️</div><h3>Erro ao abrir o curso</h3><p>${esc(e.message)}</p><button class="btn" onclick="abrirCurso('${id}')">Tentar de novo</button></div>`;
+  }
+}
+function ytEmbed(a){
+  if(a && a.youtube_id && /^[\w-]{6,}$/.test(a.youtube_id)){
+    return `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(a.youtube_id)}?rel=0" title="${esc(a.titulo)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+  }
+  return `<div class="ph"><div class="yt"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>Vídeo do YouTube aparece aqui<br><span style="font-size:13px">(cole o link no cadastro da aula)</span></div>`;
+}
+function renderPlayer(){
+  const c=_curso, a=_aulaAtual;
+  const total=_aulas.length, feitas=_aulas.filter(x=>_prog[x.id]).length, pct=total?Math.round(feitas/total*100):0;
+  const idx=_aulas.findIndex(x=>x.id===(a&&a.id));
+  const concl=a&&_prog[a.id];
+  const mods=(c.academy_modulos||[]);
+  const outline=mods.map(m=>{
+    const aulas=(m.academy_aulas||[]);
+    return `<div class="mod-h">${esc(m.titulo)} <span>${aulas.length} aula${aulas.length!==1?'s':''}</span></div><div class="trail">
+      ${aulas.map(x=>{ const ok=_prog[x.id], cur=a&&x.id===a.id, n=_aulas.findIndex(y=>y.id===x.id)+1;
+        return `<button class="les ${ok?'ok':''} ${cur?'cur':''}" onclick="trocarAula('${x.id}')" ${cur?'aria-current="true"':''}>
+          <span class="mk" aria-hidden="true">${ok?'✓':cur?'▶':n}</span><span class="tt">${esc(x.titulo)}</span><span class="du tnum">${esc(x.duracao||'')}</span></button>`;
+      }).join('')}</div>`;
+  }).join('');
+  document.getElementById('player-grid').innerHTML = `
+    <div><div class="vwrap"><div class="video">${ytEmbed(a)}</div>
+      <div class="v-body">
+        ${a?`<div class="km"><span>${esc(a._mod||'')}</span><span aria-hidden="true">•</span><span class="tnum">Aula ${idx+1} de ${total}</span></div>
+        <h1>${esc(a.titulo)}</h1>${a.descricao?`<p class="ptxt">${esc(a.descricao)}</p>`:''}
+        <div class="v-actions">
+          ${U ? (concl ? `<span class="done-pill">✓ Aula concluída</span><button class="btn ghost" onclick="desmarcar('${a.id}')">Desfazer</button>`
+                       : `<button class="btn" onclick="concluir('${a.id}')">✓ Marcar como concluída</button>`)
+              : `<button class="btn" onclick="abrirLogin('Entre com sua conta para salvar o progresso.')">Entrar para salvar progresso</button>`}
+          ${idx<total-1?`<button class="btn soft" onclick="proxima()">Próxima aula →</button>`:''}
+        </div>`
+        : `<p class="ptxt">Este curso ainda não tem aulas.</p>`}
+      </div></div></div>
+    <aside class="outline" aria-label="Conteúdo do curso">
+      <div class="ol-head"><h2>${esc(c.titulo)}</h2>
+        <div class="sub tnum">${total} aula${total!==1?'s':''}${U?` · ${feitas} concluída${feitas!==1?'s':''}`:''}</div>
+        ${U?`<div class="hbar"><i style="width:${pct}%"></i></div><div class="hbar-l"><span>Sua trajetória</span><span class="tnum">${pct}%</span></div>`:''}
+      </div>${outline}</aside>`;
+}
+function trocarAula(id){ _aulaAtual=_aulas.find(a=>a.id===id)||_aulaAtual; renderPlayer(); window.scrollTo({top:0,behavior:'smooth'}); }
+function proxima(){ const i=_aulas.findIndex(a=>a.id===_aulaAtual.id); if(i<_aulas.length-1){ _aulaAtual=_aulas[i+1]; renderPlayer(); window.scrollTo({top:0,behavior:'smooth'}); } }
+async function concluir(id){ _prog[id]=true; renderPlayer(); try{ await rpc('academy_progresso_set',{p_colab:U.id,p_aula:id,p_concluir:true}); toast('Aula concluída! 🎉'); }catch(e){} }
+async function desmarcar(id){ delete _prog[id]; renderPlayer(); try{ await rpc('academy_progresso_set',{p_colab:U.id,p_aula:id,p_concluir:false}); }catch(e){} }
+
+/* ═══════════════ LOGIN ═══════════════ */
+function abrirLogin(aviso){
+  abrirModal(`<h2>Entrar na Academy</h2><p class="sub">Use o mesmo e-mail e senha da Rotação Upseller.</p>
+    ${aviso?`<div class="msg ok" style="display:block;background:var(--brand-soft);border-color:var(--brand-ring);color:var(--brand-strong)">${esc(aviso)}</div>`:''}
+    <form onsubmit="fazerLogin(event)">
+      <label for="lg-email">E-mail</label><input id="lg-email" type="email" autocomplete="username" required>
+      <label for="lg-senha">Senha</label><input id="lg-senha" type="password" autocomplete="current-password" required>
+      <div class="msg" id="lg-msg" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:18px">Entrar</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Cancelar</button>
+    </form>`);
+}
+async function fazerLogin(e){
+  e.preventDefault();
+  const email=document.getElementById('lg-email').value.trim().toLowerCase(), senha=document.getElementById('lg-senha').value;
+  const msg=document.getElementById('lg-msg'), btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Entrando…';
+  try{
+    const r=await rpc('academy_login',{p_email:email,p_senha:senha});
+    const c=r[0];
+    if(!c){ msg.className='msg err'; msg.textContent='E-mail ou senha incorretos.'; btn.disabled=false; btn.textContent='Entrar'; return; }
+    U={id:c.id,nome:c.nome,apelido:c.apelido,email:c.email,is_gestor:c.is_gestor,is_super_gestor:c.is_super_gestor};
+    _auth={email:c.email,senha:senha};   // guardado só em memória, para o gestor cadastrar sem reautenticar
+    try{ localStorage.setItem('academy_sessao', JSON.stringify(U)); }catch(e){}
+    refreshConta(); fecharModal(); toast('Bem-vindo(a), '+(U.apelido||U.nome)+'!'); carregarCatalogo();
+  }catch(err){ msg.className='msg err'; msg.textContent='Erro ao entrar: '+err.message; btn.disabled=false; btn.textContent='Entrar'; }
+}
+function sair(){ if(!confirm('Sair da conta?'))return; U=null; _auth=null; try{localStorage.removeItem('academy_sessao')}catch(e){} refreshConta(); ir('catalogo'); }
+
+/* ═══════════════ ADMIN ═══════════════ */
+function pedirSenhaAdmin(){
+  abrirModal(`<h2>Confirme sua senha</h2><p class="sub">Por segurança, confirme a senha de <b>${esc(U.apelido||U.nome)}</b> para gerenciar cursos nesta sessão.</p>
+    <form onsubmit="confirmarSenhaAdmin(event)">
+      <label for="ag-s">Senha</label><input id="ag-s" type="password" autocomplete="current-password" required>
+      <div class="msg" id="ag-m" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:16px">Confirmar</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal();ir('catalogo')">Cancelar</button>
+    </form>`);
+}
+async function confirmarSenhaAdmin(e){
+  e.preventDefault(); const s=val('ag-s'); const m=document.getElementById('ag-m');
+  const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Verificando…';
+  try{
+    const r=await rpc('academy_login',{p_email:U.email,p_senha:s});
+    if(!r[0] || !(r[0].is_super_gestor||r[0].is_gestor)){ m.className='msg err'; m.textContent='Senha incorreta.'; btn.disabled=false; btn.textContent='Confirmar'; return; }
+    _auth={email:U.email,senha:s}; fecharModal(); carregarAdmin();
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Confirmar'; }
+}
+async function carregarAdmin(){
+  if(!papelSuper()){ ir('catalogo'); abrirLogin('Faça login como gestor para gerenciar cursos.'); return; }
+  if(!_auth){ pedirSenhaAdmin(); return; }
+  const box=document.getElementById('admin-list');
+  box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
+  try{
+    const cursos=await sel(`academy_cursos?select=*,academy_modulos(id,academy_aulas(id))&order=ordem.asc`);
+    if(!cursos.length){ box.innerHTML=`<div class="state"><div class="ic">📚</div><h3>Nenhum curso ainda</h3><p>Crie o primeiro curso para começar a montar as aulas.</p><button class="btn" onclick="modalCurso()">+ Novo curso</button></div>`; return; }
+    box.innerHTML=cursos.map(c=>{
+      const nMod=(c.academy_modulos||[]).length, nAula=(c.academy_modulos||[]).reduce((s,m)=>s+(m.academy_aulas||[]).length,0);
+      return `<div class="adm-course"><div class="em cov-${esc(c.cor||'blue')}">${esc(c.emoji||'🎓')}</div>
+        <div><h3>${esc(c.titulo)} ${c.publicado?'':'<span class="tag" style="background:var(--paper-2);color:var(--ink-3)">rascunho</span>'}</h3>
+          <div class="mt">${esc(c.categoria||'—')} · ${nMod} módulo(s) · ${nAula} aula(s)</div></div>
+        <div class="sp">
+          <button class="btn ghost sm" onclick="gerenciarCurso('${c.id}')">Gerenciar aulas</button>
+          <button class="btn ghost sm" onclick="modalCurso('${c.id}')">Editar</button>
+          <button class="btn danger sm" onclick="excluirCurso('${c.id}','${esc(c.titulo)}')" aria-label="Excluir ${esc(c.titulo)}">🗑</button>
+        </div></div>`;
+    }).join('');
+  }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar</h3><p>${esc(e.message)}</p><button class="btn" onclick="carregarAdmin()">Tentar de novo</button></div>`; }
+}
+const CORES=['blue','navy','cyan','violet','teal','amber'];
+const adm=()=>({p_email:_auth.email,p_senha:_auth.senha});   // credenciais do gestor p/ as RPCs
+async function modalCurso(id){
+  let c={titulo:'',descricao:'',categoria:'',nivel:'Básico',emoji:'🎓',cor:'blue',publicado:true,ordem:0};
+  if(id){ try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*&limit=1`))[0]||c; }catch(e){} }
+  abrirModal(`<h2>${id?'Editar curso':'Novo curso'}</h2>
+    <form onsubmit="salvarCurso(event,'${id||''}')">
+      <label for="cs-tit">Título</label><input id="cs-tit" value="${esc(c.titulo)}" required>
+      <label for="cs-desc">Descrição</label><textarea id="cs-desc">${esc(c.descricao||'')}</textarea>
+      <div class="row">
+        <div><label for="cs-cat">Categoria</label><input id="cs-cat" value="${esc(c.categoria||'')}" placeholder="Atendimento" list="cats"><datalist id="cats"><option>Onboarding</option><option>Atendimento</option><option>Operações</option><option>Integrações</option><option>Financeiro</option></datalist></div>
+        <div><label for="cs-niv">Nível</label><select id="cs-niv"><option ${c.nivel==='Básico'?'selected':''}>Básico</option><option ${c.nivel==='Intermediário'?'selected':''}>Intermediário</option><option ${c.nivel==='Avançado'?'selected':''}>Avançado</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="cs-emo">Emoji da capa</label><input id="cs-emo" value="${esc(c.emoji||'🎓')}" maxlength="4"></div>
+        <div><label for="cs-cor">Cor</label><select id="cs-cor">${CORES.map(x=>`<option ${c.cor===x?'selected':''}>${x}</option>`).join('')}</select></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:9px;margin-top:16px;cursor:pointer;font-family:'Hanken Grotesk';text-transform:none"><input type="checkbox" id="cs-pub" ${c.publicado?'checked':''} style="width:auto"> Publicado (visível no catálogo)</label>
+      <div class="msg" id="cs-msg" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:16px">${id?'Salvar':'Criar curso'}</button>
+    </form>`);
+}
+async function salvarCurso(e,id){
+  e.preventDefault();
+  if(!val('cs-tit').trim()) return;
+  const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Salvando…';
+  try{
+    await rpc('academy_curso_salvar',{...adm(), p_id:id||null, p_titulo:val('cs-tit').trim(), p_descricao:val('cs-desc').trim(),
+      p_categoria:val('cs-cat').trim(), p_nivel:val('cs-niv'), p_emoji:val('cs-emo').trim()||'🎓', p_cor:val('cs-cor'), p_publicado:document.getElementById('cs-pub').checked });
+    fecharModal(); toast('Curso salvo'); carregarAdmin();
+  }catch(err){ const m=document.getElementById('cs-msg'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar'; }
+}
+async function excluirCurso(id,tit){ if(!confirm('Excluir o curso "'+tit+'" e todas as aulas? Essa ação não pode ser desfeita.'))return; try{ await rpc('academy_curso_excluir',{...adm(), p_id:id}); toast('Curso excluído'); carregarAdmin(); }catch(e){ toast('Erro ao excluir: '+e.message); } }
+async function gerenciarCurso(id){
+  let c; try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`))[0]; }catch(e){ toast('Erro'); return; }
+  if(!c)return;
+  (c.academy_modulos||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+  (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0)));
+  const mods=(c.academy_modulos||[]).map(m=>`
+    <div class="adm-mod"><div class="mh">${esc(m.titulo)}
+      <div style="margin-inline-start:auto;display:flex;gap:7px">
+        <button class="btn soft sm" onclick="modalAula('${id}','${m.id}')">+ Aula</button>
+        <button class="btn danger sm" onclick="excluirModulo('${id}','${m.id}')" aria-label="Excluir módulo">🗑</button>
+      </div></div>
+      ${(m.academy_aulas||[]).map(a=>`<div class="adm-les"><span>${a.youtube_id?'🎬':'▫️'}</span>
+        <span style="flex:1">${esc(a.titulo)} <span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}</span></span>
+        <button class="btn ghost sm" onclick="modalAula('${id}','${m.id}','${a.id}')">Editar</button>
+        <button class="btn danger sm" onclick="excluirAula('${id}','${a.id}')" aria-label="Excluir aula">🗑</button></div>`).join('') || `<div class="adm-les" style="color:var(--ink-3)">Sem aulas ainda.</div>`}
+    </div>`).join('') || `<p style="color:var(--ink-2)">Nenhum módulo ainda. Crie o primeiro abaixo.</p>`;
+  abrirModal(`<h2>${esc(c.titulo)}</h2><p class="sub">Organize em módulos e adicione as aulas (com o link do YouTube).</p>${mods}
+    <form onsubmit="addModulo(event,'${id}')" style="margin-top:16px;display:flex;gap:9px;align-items:flex-end">
+      <div style="flex:1"><label for="md-tit" style="margin-top:0">Novo módulo</label><input id="md-tit" placeholder="Ex: Fundamentos" required></div>
+      <button class="btn" type="submit">Adicionar</button></form>
+    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="fecharModal()">Fechar</button>`);
+  document.getElementById('modal-box').classList.add('wide');
+}
+async function addModulo(e,cursoId){ e.preventDefault(); const t=val('md-tit').trim(); if(!t)return; try{ await rpc('academy_modulo_salvar',{...adm(), p_id:null, p_curso:cursoId, p_titulo:t}); gerenciarCurso(cursoId); }catch(err){ toast('Erro ao criar módulo: '+err.message); } }
+async function excluirModulo(cursoId,id){ if(!confirm('Excluir módulo e suas aulas?'))return; try{ await rpc('academy_modulo_excluir',{...adm(), p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro'); } }
+function ytId(url){ if(!url)return''; const m=String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,})/); return m?m[1]:String(url).trim(); }
+async function modalAula(cursoId,moduloId,aulaId){
+  let a={titulo:'',youtube_id:'',duracao:'',descricao:'',ordem:0};
+  if(aulaId){ try{ a=(await sel(`academy_aulas?id=eq.${aulaId}&select=*&limit=1`))[0]||a; }catch(e){} }
+  abrirModal(`<h2>${aulaId?'Editar aula':'Nova aula'}</h2>
+    <form onsubmit="salvarAula(event,'${cursoId}','${moduloId}','${aulaId||''}')">
+      <label for="au-tit">Título da aula</label><input id="au-tit" value="${esc(a.titulo)}" required>
+      <label for="au-yt">Link ou ID do YouTube</label><input id="au-yt" value="${esc(a.youtube_id||'')}" placeholder="https://youtu.be/XXXXXXXX ou só o ID">
+      <div class="row"><div><label for="au-dur">Duração</label><input id="au-dur" value="${esc(a.duracao||'')}" placeholder="11:24"></div></div>
+      <label for="au-desc">Descrição</label><textarea id="au-desc">${esc(a.descricao||'')}</textarea>
+      <div class="msg" id="au-msg" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:16px">${aulaId?'Salvar aula':'Adicionar aula'}</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="gerenciarCurso('${cursoId}')">Voltar</button>
+    </form>`);
+}
+async function salvarAula(e,cursoId,moduloId,aulaId){
+  e.preventDefault();
+  if(!val('au-tit').trim())return;
+  const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Salvando…';
+  try{
+    await rpc('academy_aula_salvar',{...adm(), p_id:aulaId||null, p_modulo:moduloId, p_titulo:val('au-tit').trim(),
+      p_youtube:ytId(val('au-yt')), p_duracao:val('au-dur').trim(), p_descricao:val('au-desc').trim() });
+    toast('Aula salva'); gerenciarCurso(cursoId);
+  }catch(err){ const m=document.getElementById('au-msg'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar'; }
+}
+async function excluirAula(cursoId,id){ if(!confirm('Excluir esta aula?'))return; try{ await rpc('academy_aula_excluir',{...adm(), p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro'); } }
+const val=(id)=>document.getElementById(id).value;
+
+/* ═══════════════ BOOT ═══════════════ */
+refreshConta();
+carregarCatalogo();
+</script>
+</body>
+</html>
