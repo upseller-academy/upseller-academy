@@ -331,6 +331,7 @@
   .mv{display:inline-flex;flex-direction:column;gap:2px}
   .mv button{min-height:20px;height:20px;width:30px;padding:0;font-size:11px;line-height:1;border-radius:6px}
   .adm-tabs{display:flex;gap:8px;margin-bottom:22px}
+  .selp{width:auto;max-width:260px;padding:7px 10px;min-height:38px;border-radius:9px}
   .res-user{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
   .res-user h3{font-size:16px;font-weight:800;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .res-user .em{color:var(--ink-3);font-size:13px;font-weight:600}
@@ -439,9 +440,11 @@
       </div>
       <div class="adm-tabs" role="tablist">
         <button class="chip on" id="tab-cursos" role="tab" onclick="abaAdmin('cursos')">Cursos</button>
+        <button class="chip" id="tab-provas" role="tab" onclick="abaAdmin('provas')">Provas</button>
         <button class="chip" id="tab-res" role="tab" onclick="abaAdmin('res')">Resultados</button>
       </div>
       <div id="admin-list" aria-live="polite"></div>
+      <div id="admin-provas" aria-live="polite" style="display:none"></div>
       <div id="admin-res" aria-live="polite" style="display:none"></div>
     </div>
   </section>
@@ -569,13 +572,18 @@ const DEMO = [
 ];
 let _cursos=[], _catAtual='Todos', _ehDemo=false, _prog={}, _progInfo={}, _aprov={};
 const byOrd=(a,b)=>((a.ordem||0)-(b.ordem||0)) || (a.id<b.id?-1:a.id>b.id?1:0);
-const provaDe=(m)=>Array.isArray(m.academy_provas)?(m.academy_provas[0]||null):(m.academy_provas||null);
-/* itens do curso em ordem: aulas do módulo, depois a prova do módulo */
+let _provasMap={};   // id → {id,titulo,nota_minima}
+async function carregarProvasMap(){ try{ const r=await sel('academy_provas?select=id,titulo,nota_minima'); _provasMap={}; r.forEach(p=>_provasMap[p.id]=p); }catch(e){} }
+const provaItem=(pid,m,apos)=>{ const p=_provasMap[pid]||{id:pid,titulo:'Prova',nota_minima:70}; return {...p,id:pid,tipo:'prova',titulo:p.titulo||'Prova',_mod:m.titulo,_modId:m.id,_apos:apos||null}; };
+/* itens do curso em ordem: aula → (prova da aula) → ... → (prova do fim do módulo) */
 function itensDoCurso(c){
   const out=[];
   (c.academy_modulos||[]).slice().sort(byOrd).forEach(m=>{
-    (m.academy_aulas||[]).slice().sort(byOrd).forEach(a=>out.push({...a,tipo:'aula',_mod:m.titulo,_modId:m.id}));
-    const p=provaDe(m); if(p) out.push({...p,tipo:'prova',titulo:p.titulo||('Prova: '+m.titulo),_mod:m.titulo,_modId:m.id});
+    (m.academy_aulas||[]).slice().sort(byOrd).forEach(a=>{
+      out.push({...a,tipo:'aula',_mod:m.titulo,_modId:m.id});
+      if(a.prova_id) out.push(provaItem(a.prova_id,m,a.titulo));      // prova logo depois desta aula
+    });
+    if(m.prova_id) out.push(provaItem(m.prova_id,m,null));             // prova no fim do módulo
   });
   return out;
 }
@@ -607,8 +615,8 @@ async function carregarCatalogo(){
   const grid=document.getElementById('grid');
   grid.innerHTML = Array.from({length:3}).map(()=>`<div class="skeleton"><div class="sk" style="height:138px"></div><div style="padding:16px"><div class="sk" style="height:18px;width:70%;border-radius:6px"></div><div class="sk" style="height:12px;width:95%;border-radius:6px;margin-top:10px"></div><div class="sk" style="height:12px;width:40%;border-radius:6px;margin-top:14px"></div></div></div>`).join('');
   try{
-    await carregarProgresso();
-    const cursos = await sel(`academy_cursos?publicado=eq.true&select=*,academy_modulos(id,titulo,ordem,academy_aulas(id,ordem),academy_provas(id,titulo))&order=ordem.asc`);
+    await Promise.all([carregarProgresso(), carregarProvasMap()]);
+    const cursos = await sel(`academy_cursos?publicado=eq.true&select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,ordem,prova_id))&order=ordem.asc`);
     if(cursos && cursos.length){ _ehDemo=false; _cursos = cursos.map(calcCurso); }
     else { _ehDemo=true; _cursos=DEMO.map(c=>({...c,_pct:0,_feitas:0,_itens:[]})); }
     renderChips(); renderGrid(); renderMission(); renderContinuar();
@@ -725,11 +733,11 @@ async function abrirCurso(id, itemId){
   pararTracker();
   document.getElementById('player-grid').innerHTML = `<div class="skeleton" style="aspect-ratio:16/9"></div><div class="skeleton" style="height:340px"></div>`;
   try{
-    const c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*),academy_provas(*))&limit=1`))[0];
+    const c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`))[0];
     if(!c){ toast('Curso não encontrado'); ir('catalogo'); return; }
-    await carregarProgresso();
+    await Promise.all([carregarProgresso(), carregarProvasMap()]);
     if(!_cursos.some(x=>x.id===c.prerequisito_id) && c.prerequisito_id){
-      try{ const pre=(await sel(`academy_cursos?id=eq.${c.prerequisito_id}&select=*,academy_modulos(id,titulo,ordem,academy_aulas(id,ordem),academy_provas(id,titulo))`))[0]; if(pre) _cursos.push(calcCurso(pre)); }catch(e){}
+      try{ const pre=(await sel(`academy_cursos?id=eq.${c.prerequisito_id}&select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,ordem,prova_id))`))[0]; if(pre) _cursos.push(calcCurso(pre)); }catch(e){}
     }
     _curso=calcCurso(c); _itens=_curso._itens;
     document.getElementById('crumb-curso').innerHTML = `${c.categoria?esc(c.categoria)+' › ':''}<b style="color:var(--ink)">${esc(c.titulo)}</b>`;
@@ -888,14 +896,14 @@ async function renderProva(){
   let qs=[], tent=[];
   try{
     [qs,tent]=await Promise.all([
-      sel(`academy_questoes?prova_id=eq.${p.id}&select=id,enunciado,tipo,opcoes,ordem&order=ordem.asc,id.asc`),
+      sel(`academy_prova_questoes?prova_id=eq.${p.id}&select=ordem,academy_questoes(id,enunciado,tipo,opcoes)&order=ordem.asc`).then(r=>r.map(x=>x.academy_questoes).filter(Boolean)),
       sel(`academy_tentativas?prova_id=eq.${p.id}&usuario_id=eq.${U.id}&select=nota,aprovado,created_at&order=created_at.desc`)]);
   }catch(e){ el.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar</h3><p>${esc(e.message)}</p></div>`; return; }
   if(_atual!==p) return;
   const melhor=tent.reduce((m,x)=>Math.max(m,x.nota),-1), aprov=tent.some(x=>x.aprovado);
   const nx=_itens[_itens.indexOf(p)+1];
   el.innerHTML=`<div class="vwrap"><div class="v-body">
-    <div class="km"><span>${esc(p._mod||'')}</span><span aria-hidden="true">•</span><span>${quest?`Prova · mínimo ${p.nota_minima}%`:'Questionário'}</span><span aria-hidden="true">•</span><span class="tnum">${qs.length} pergunta${qs.length!==1?'s':''}</span></div>
+    <div class="km"><span>${esc(p._apos?('Sobre: '+p._apos):(p._mod||''))}</span><span aria-hidden="true">•</span><span>${quest?`Prova · mínimo ${p.nota_minima}%`:'Questionário'}</span><span aria-hidden="true">•</span><span class="tnum">${qs.length} pergunta${qs.length!==1?'s':''}</span></div>
     <h1>${esc(p.titulo)}</h1>${p.instrucoes?`<p class="ptxt" style="white-space:pre-wrap">${esc(p.instrucoes)}</p>`:''}
     ${tent.length?`<div class="msg ${aprov?'ok':'err'}" style="display:block;margin-top:16px">${aprov?`✓ ${quest?'Aprovado(a)':'Respondido'}${quest?` · melhor nota ${melhor}%`:''}. Você pode refazer se quiser.`:`Última tentativa: ${tent[0].nota}%. Você precisa de ${p.nota_minima}%. Revise as aulas e tente de novo.`}</div>`:''}
     ${qs.length?`<form id="pv-form" onsubmit="enviarProva(event,'${p.id}')">
@@ -1053,27 +1061,25 @@ async function tratarRetornoEmail(){
 let _abaAdm='cursos';
 function abaAdmin(a){
   _abaAdm=a;
-  document.getElementById('tab-cursos').classList.toggle('on',a==='cursos');
-  document.getElementById('tab-res').classList.toggle('on',a==='res');
-  document.getElementById('admin-list').style.display=a==='cursos'?'':'none';
-  document.getElementById('admin-res').style.display=a==='res'?'':'none';
+  [['cursos','tab-cursos','admin-list'],['provas','tab-provas','admin-provas'],['res','tab-res','admin-res']].forEach(([k,t,b])=>{
+    document.getElementById(t).classList.toggle('on',a===k); document.getElementById(b).style.display=a===k?'':'none'; });
   document.getElementById('adm-novo').style.display=a==='cursos'?'':'none';
-  if(a==='res') carregarResultados(); else carregarAdmin();
+  if(a==='res') carregarResultados(); else if(a==='provas') carregarProvasAdm(); else carregarAdmin();
 }
 const mvBtns=(tipo,id,after)=>`<span class="mv"><button class="btn ghost sm" title="Subir" aria-label="Subir" onclick="mover('${tipo}','${id}',-1,${after})">▲</button><button class="btn ghost sm" title="Descer" aria-label="Descer" onclick="mover('${tipo}','${id}',1,${after})">▼</button></span>`;
 async function mover(tipo,id,dir,after){ try{ await rpc('academy_reordenar',{p_tipo:tipo,p_id:id,p_dir:dir}); after(); }catch(e){ toast('Erro ao mover: '+e.message); } }
 let _admCursos=[];
 async function carregarAdmin(){
   if(!papelSuper()){ ir('catalogo'); abrirLogin('Faça login como gestor para gerenciar cursos.'); return; }
-  if(_abaAdm==='res'){ abaAdmin('res'); return; }
+  if(_abaAdm!=='cursos'){ abaAdmin(_abaAdm); return; }
   const box=document.getElementById('admin-list');
   box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
   try{
-    const cursos=await sel(`academy_cursos?select=*,academy_modulos(id,academy_aulas(id),academy_provas(id))&order=ordem.asc,id.asc`);
+    const cursos=await sel(`academy_cursos?select=*,academy_modulos(id,prova_id,academy_aulas(id,prova_id))&order=ordem.asc,id.asc`);
     _admCursos=cursos;
     if(!cursos.length){ box.innerHTML=`<div class="state"><div class="ic">📚</div><h3>Nenhum curso ainda</h3><p>Crie o primeiro curso para começar a montar as aulas.</p><button class="btn" onclick="modalCurso()">+ Novo curso</button></div>`; return; }
     box.innerHTML=cursos.map(c=>{
-      const mods=c.academy_modulos||[], nMod=mods.length, nAula=mods.reduce((s,m)=>s+(m.academy_aulas||[]).length,0), nProva=mods.filter(m=>provaDe(m)).length;
+      const mods=c.academy_modulos||[], nMod=mods.length, nAula=mods.reduce((s,m)=>s+(m.academy_aulas||[]).length,0), nProva=mods.reduce((s,m)=>s+(m.prova_id?1:0)+(m.academy_aulas||[]).filter(a=>a.prova_id).length,0);
       const pre=c.prerequisito_id && cursos.find(x=>x.id===c.prerequisito_id);
       return `<div class="adm-course">${mvBtns('curso',c.id,'carregarAdmin')}<div class="em cov-${esc(c.cor||'blue')}">${esc(c.emoji||'🎓')}</div>
         <div><h3>${esc(c.titulo)} ${c.publicado?'':'<span class="tag" style="background:var(--paper-2);color:var(--ink-3)">rascunho</span>'} ${c.certificado?'<span class="tag">🎓 certificado</span>':''}</h3>
@@ -1128,36 +1134,39 @@ async function excluirCurso(id,tit){ if(!confirm('Excluir o curso "'+tit+'" e to
 let _gcId=null;
 async function gerenciarCurso(id){
   _gcId=id;
-  let c; try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*),academy_provas(id,titulo,nota_minima,academy_questoes(id)))&limit=1`))[0]; }catch(e){ toast('Erro: '+e.message); return; }
+  let c; try{ [c]=await Promise.all([sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`).then(r=>r[0]), carregarProvasMap()]); }catch(e){ toast('Erro: '+e.message); return; }
   if(!c)return;
   const re=`()=>gerenciarCurso('${id}')`;
-  const mods=(c.academy_modulos||[]).slice().sort(byOrd).map(m=>{
-    const p=provaDe(m), nq=p?(p.academy_questoes||[]).length:0;
-    return `<div class="adm-mod"><div class="mh">${mvBtns('modulo',m.id,re)}<span style="flex:1">${esc(m.titulo)}</span>
+  const provas=Object.values(_provasMap).sort((a,b)=>(a.titulo||'').localeCompare(b.titulo||''));
+  const selProva=(tipo,oid,atual)=>`<select class="selp" aria-label="Prova vinculada" onchange="vincularProva('${tipo}','${oid}',this.value,${re})">
+      <option value="">${tipo==='aula'?'— sem prova depois desta aula —':'— sem prova no fim do módulo —'}</option>
+      ${provas.map(p=>`<option value="${p.id}" ${atual===p.id?'selected':''}>📝 ${esc(p.titulo||'Prova')}</option>`).join('')}</select>`;
+  const mods=(c.academy_modulos||[]).slice().sort(byOrd).map(m=>`
+    <div class="adm-mod"><div class="mh">${mvBtns('modulo',m.id,re)}<span style="flex:1">${esc(m.titulo)}</span>
         <button class="btn ghost sm" onclick="renomearModulo('${id}','${m.id}')">Renomear</button>
         <button class="btn soft sm" onclick="modalAula('${id}','${m.id}')">+ Aula</button>
         <button class="btn danger sm" onclick="excluirModulo('${id}','${m.id}')" aria-label="Excluir módulo">🗑</button>
       </div>
-      ${(m.academy_aulas||[]).slice().sort(byOrd).map(a=>`<div class="adm-les">${mvBtns('aula',a.id,re)}<span>${a.youtube_id?'🎬':'▫️'}</span>
-        <span style="flex:1">${esc(a.titulo)} <span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}${a.conteudo?' · passo a passo':''}</span></span>
+      ${(m.academy_aulas||[]).slice().sort(byOrd).map(a=>`<div class="adm-les" style="flex-wrap:wrap">${mvBtns('aula',a.id,re)}<span>${a.youtube_id?'🎬':'▫️'}</span>
+        <span style="flex:1;min-width:180px">${esc(a.titulo)} <span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}${a.conteudo?' · passo a passo':''}</span></span>
+        ${selProva('aula',a.id,a.prova_id)}
         <button class="btn ghost sm" onclick="modalAula('${id}','${m.id}','${a.id}')">Editar</button>
         <button class="btn danger sm" onclick="excluirAula('${id}','${a.id}')" aria-label="Excluir aula">🗑</button></div>`).join('') || `<div class="adm-les" style="color:var(--ink-3)">Sem aulas ainda.</div>`}
-      <div class="adm-les" style="background:var(--paper)"><span>📝</span>
-        ${p?`<span style="flex:1"><b>${esc(p.titulo||'Prova do módulo')}</b> <span class="yt">${p.nota_minima>0?'prova · mínimo '+p.nota_minima+'%':'questionário'} · ${nq} pergunta(s)</span></span>
-             <button class="btn ghost sm" onclick="modalProva('${id}','${m.id}')">Editar prova</button>`
-           :`<span style="flex:1;color:var(--ink-3)">Sem prova neste módulo</span><button class="btn soft sm" onclick="modalProva('${id}','${m.id}')">+ Prova ou questionário</button>`}
-      </div>
-    </div>`;
-  }).join('') || `<p style="color:var(--ink-2)">Nenhum módulo ainda. Crie o primeiro abaixo.</p>`;
-  abrirModal(`<h2>${esc(c.titulo)}</h2><p class="sub">Módulos em ordem, com as aulas (vídeo do YouTube) e uma prova opcional no fim de cada módulo. Use ▲▼ para mudar a ordem.</p>${mods}
+      <div class="adm-les" style="background:var(--paper);flex-wrap:wrap"><span>🏁</span><span style="flex:1;color:var(--ink-2);min-width:180px">Fim do módulo</span>${selProva('modulo',m.id,m.prova_id)}</div>
+    </div>`).join('') || `<p style="color:var(--ink-2)">Nenhum módulo ainda. Crie o primeiro abaixo.</p>`;
+  abrirModal(`<h2>${esc(c.titulo)}</h2><p class="sub">Use ▲▼ para mudar a ordem. Em cada aula, escolha a prova que o colaborador faz logo depois dela. As provas e as questões ficam em <b>Gerenciar → Provas</b>.${provas.length?'':' Você ainda não criou nenhuma prova.'}</p>${mods}
     <form onsubmit="addModulo(event,'${id}')" style="margin-top:16px;display:flex;gap:9px;align-items:flex-end">
       <div style="flex:1"><label for="md-tit" style="margin-top:0">Novo módulo</label><input id="md-tit" placeholder="Ex: Fundamentos" required></div>
       <button class="btn" type="submit">Adicionar</button></form>
     <button class="btn ghost" style="width:100%;margin-top:14px" onclick="fecharModal();carregarAdmin()">Fechar</button>`, true);
 }
+async function vincularProva(tipo,id,provaId,after){
+  try{ await rpc('academy_prova_vincular',{p_tipo:tipo,p_id:id,p_prova:provaId||null}); toast(provaId?'Prova vinculada':'Prova desvinculada'); if(after) after(); }
+  catch(e){ toast('Erro: '+e.message); }
+}
 async function addModulo(e,cursoId){ e.preventDefault(); const t=val('md-tit').trim(); if(!t)return; try{ await rpc('academy_modulo_salvar',{p_id:null, p_curso:cursoId, p_titulo:t}); gerenciarCurso(cursoId); }catch(err){ toast('Erro ao criar módulo: '+err.message); } }
 async function renomearModulo(cursoId,id){ const t=prompt('Novo nome do módulo:'); if(!t||!t.trim())return; try{ await rpc('academy_modulo_salvar',{p_id:id, p_curso:cursoId, p_titulo:t.trim()}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
-async function excluirModulo(cursoId,id){ if(!confirm('Excluir módulo, suas aulas e a prova?'))return; try{ await rpc('academy_modulo_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
+async function excluirModulo(cursoId,id){ if(!confirm('Excluir o módulo e suas aulas? As provas continuam no banco.'))return; try{ await rpc('academy_modulo_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
 function ytId(url){ if(!url)return''; const m=String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{6,})/); return m?m[1]:String(url).trim(); }
 const fmtDur=(s)=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
 let _prevYt=null;
@@ -1205,7 +1214,7 @@ async function salvarAula(e,cursoId,moduloId,aulaId){
 }
 async function excluirAula(cursoId,id){ if(!confirm('Excluir esta aula?'))return; try{ await rpc('academy_aula_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
 
-/* ── Provas (gestor) ── */
+/* ── Provas e banco de questões (gestor) ── */
 function parseQuestoes(txt){
   return String(txt||'').replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length).map(ls=>{
     const enunciado=ls[0].replace(/^\d+\s*[\).:-]\s*/,''); const ops=ls.slice(1);
@@ -1217,77 +1226,221 @@ function parseQuestoes(txt){
 const questaoTexto=(q,gab)=>[q.enunciado,...(q.tipo==='multipla'?(q.opcoes||[]).map((o,i)=>(gab===i?'*':'')+o):[])].join('\n');
 const AJUDA_Q=`Uma pergunta por bloco, com uma linha em branco entre elas. Primeira linha = pergunta. Linhas seguintes = alternativas; marque a certa com <b>*</b> no início. Sem alternativas = resposta aberta.`;
 const EXEMPLO_Q='Qual o prazo de resposta (SLA) do N1?\nAté 5 minutos\n*Até 15 minutos\nAté 1 hora\n\nDescreva como você confere um pedido antes de responder.';
-async function modalProva(cursoId,moduloId){
-  let p=null, qs=[], gab={};
+
+let _pa=null, _subProvas='provas';   // dados da área de provas
+async function carregarProvasAdm(){
+  const box=document.getElementById('admin-provas');
+  if(!_pa) box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
   try{
-    p=(await sel(`academy_provas?modulo_id=eq.${moduloId}&select=*`))[0]||null;
-    if(p){
-      qs=await sel(`academy_questoes?prova_id=eq.${p.id}&select=*&order=ordem.asc,id.asc`);
-      if(qs.length){ (await sel(`academy_gabarito?questao_id=in.(${qs.map(q=>q.id).join(',')})&select=*`)).forEach(g=>gab[g.questao_id]=g.correta); }
-    }
-  }catch(e){ toast('Erro: '+e.message); return; }
-  const re=`()=>modalProva('${cursoId}','${moduloId}')`;
-  abrirModal(`<h2>${p?'Prova do módulo':'Nova prova ou questionário'}</h2>
-    <p class="sub">Fica no fim do módulo. O colaborador só avança depois de atingir a nota mínima. Use nota mínima <b>0</b> para um questionário que só registra as respostas.</p>
-    <form onsubmit="salvarProva(event,'${cursoId}','${moduloId}')">
-      <label for="pv-tit">Título</label><input id="pv-tit" value="${esc(p?p.titulo||'':'')}" placeholder="Ex: Prova N1 — Fundamentos" required>
-      <label for="pv-ins">Instruções (opcional)</label><textarea id="pv-ins" rows="2">${esc(p?p.instrucoes||'':'')}</textarea>
-      <div class="row"><div><label for="pv-min">Nota mínima (%)</label><input id="pv-min" type="number" min="0" max="100" value="${p?p.nota_minima:70}" required></div></div>
-      <div class="msg" id="pv-m" role="alert"></div>
-      <button class="btn" type="submit" style="width:100%;margin-top:14px">${p?'Salvar dados da prova':'Criar prova'}</button>
-    </form>
-    ${p?`<h3 style="margin-top:26px;font-size:16px;font-weight:800">Perguntas (${qs.length})</h3>
-      ${qs.map((q,i)=>`<div class="adm-les" style="border:1.5px solid var(--line);border-radius:12px;margin-top:8px">${mvBtns('questao',q.id,re)}
-        <span style="flex:1"><b>${i+1}.</b> ${esc(q.enunciado)} <span class="yt">${q.tipo==='multipla'?(q.opcoes||[]).length+' alternativas · certa: '+esc((q.opcoes||[])[gab[q.id]]??'—'):'resposta aberta'}</span></span>
-        <button class="btn ghost sm" onclick="editarQuestao('${cursoId}','${moduloId}','${q.id}')">Editar</button>
-        <button class="btn danger sm" onclick="excluirQuestao('${cursoId}','${moduloId}','${q.id}')" aria-label="Excluir pergunta">🗑</button></div>`).join('')}
-      <form onsubmit="addQuestoes(event,'${cursoId}','${moduloId}','${p.id}')" style="margin-top:16px">
-        <label for="q-txt">Adicionar perguntas (pode colar várias de uma vez)</label>
-        <p class="sub" style="margin:0 0 8px;font-size:13px">${AJUDA_Q}</p>
-        <textarea id="q-txt" rows="7" placeholder="${esc(EXEMPLO_Q)}"></textarea>
-        <div class="msg" id="q-m" role="alert"></div>
-        <button class="btn soft" type="submit" style="width:100%;margin-top:10px">Adicionar perguntas</button>
-      </form>
-      <button class="btn danger" style="width:100%;margin-top:18px" onclick="excluirProva('${cursoId}','${p.id}')">Excluir prova</button>`:''}
-    <button class="btn ghost" style="width:100%;margin-top:9px" onclick="gerenciarCurso('${cursoId}')">Voltar</button>`, true);
+    const [provas,pq,qs,gab,cursos]=await Promise.all([
+      sel('academy_provas?select=*&order=created_at.desc'),
+      selTudo('academy_prova_questoes?select=prova_id,questao_id,ordem&order=ordem.asc'),
+      selTudo('academy_questoes?select=*&order=created_at.desc'),
+      selTudo('academy_gabarito?select=questao_id,correta&order=questao_id.asc'),
+      sel('academy_cursos?select=id,titulo,ordem,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,titulo,ordem,prova_id))&order=ordem.asc')]);
+    const g={}; gab.forEach(x=>g[x.questao_id]=x.correta);
+    _pa={provas,pq,qs,gab:g,cursos};
+    _provasMap={}; provas.forEach(p=>_provasMap[p.id]=p);
+    renderProvasAdm();
+  }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar provas</h3><p>${esc(e.message)}. Rode o <b>SQL_academy.sql</b> novo no Supabase.</p><button class="btn" onclick="carregarProvasAdm()">Tentar de novo</button></div>`; }
 }
-async function salvarProva(e,cursoId,moduloId){
-  e.preventDefault(); const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true;
-  try{ await rpc('academy_prova_salvar',{p_modulo:moduloId, p_titulo:val('pv-tit').trim(), p_instrucoes:val('pv-ins').trim()||null, p_nota_minima:parseInt(val('pv-min'),10)||0}); toast('Prova salva'); modalProva(cursoId,moduloId); }
-  catch(err){ const m=document.getElementById('pv-m'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; }
+/* onde cada prova aparece: [{tipo,id,label}] */
+function vinculosDe(pid){
+  const out=[];
+  (_pa?_pa.cursos:[]).forEach(c=>(c.academy_modulos||[]).slice().sort(byOrd).forEach(m=>{
+    (m.academy_aulas||[]).slice().sort(byOrd).forEach(a=>{ if(a.prova_id===pid) out.push({tipo:'aula',id:a.id,label:`${c.titulo} › ${m.titulo} › depois de "${a.titulo}"`}); });
+    if(m.prova_id===pid) out.push({tipo:'modulo',id:m.id,label:`${c.titulo} › ${m.titulo} › fim do módulo`});
+  }));
+  return out;
 }
-async function addQuestoes(e,cursoId,moduloId,provaId){
-  e.preventDefault(); const m=document.getElementById('q-m'), btn=e.target.querySelector('button[type=submit]');
-  const lista=parseQuestoes(val('q-txt'));
-  if(!lista.length){ m.className='msg err'; m.textContent='Escreva ao menos uma pergunta.'; return; }
+const qsDaProva=(pid)=>_pa.pq.filter(x=>x.prova_id===pid).sort((a,b)=>a.ordem-b.ordem).map(x=>x.questao_id);
+const assuntos=()=>[...new Set(_pa.qs.map(q=>q.assunto).filter(Boolean))].sort();
+function renderProvasAdm(){
+  const box=document.getElementById('admin-provas'), {provas,qs}=_pa;
+  const sub=`<div class="adm-tabs" style="margin-bottom:16px;align-items:center;flex-wrap:wrap">
+      <button class="chip ${_subProvas==='provas'?'on':''}" onclick="_subProvas='provas';renderProvasAdm()">Provas (${provas.length})</button>
+      <button class="chip ${_subProvas==='banco'?'on':''}" onclick="_subProvas='banco';renderProvasAdm()">Banco de questões (${qs.length})</button>
+      <span style="margin-inline-start:auto"></span>
+      ${_subProvas==='provas'?`<button class="btn" onclick="editarProva()">+ Nova prova</button>`:`<button class="btn" onclick="modalNovasQuestoes()">+ Adicionar questões</button>`}
+    </div>`;
+  if(_subProvas==='provas'){
+    box.innerHTML=sub+(provas.length?provas.map(p=>{
+      const vs=vinculosDe(p.id), nq=qsDaProva(p.id).length;
+      return `<div class="adm-course"><div class="em cov-navy">📝</div>
+        <div style="flex:1;min-width:0"><h3>${esc(p.titulo||'Prova')}</h3>
+          <div class="mt">${p.nota_minima>0?'Prova · mínimo '+p.nota_minima+'%':'Questionário'} · ${nq} questão(ões)</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${vs.length?vs.map(v=>`<span class="pill">${esc(v.label)}</span>`).join(''):'<span class="pill no">não vinculada a nenhum conteúdo</span>'}</div></div>
+        <div class="sp"><button class="btn ghost sm" onclick="editarProva('${p.id}')">Editar</button>
+          <button class="btn danger sm" onclick="excluirProva('${p.id}')" aria-label="Excluir prova">🗑</button></div></div>`;
+    }).join(''):`<div class="state"><div class="ic">📝</div><h3>Nenhuma prova ainda</h3><p>Crie questões no banco, monte uma prova com elas e vincule a uma aula ou módulo.</p><button class="btn" onclick="editarProva()">+ Nova prova</button></div>`);
+  } else {
+    const as=assuntos();
+    box.innerHTML=sub+`<div class="row" style="margin-bottom:12px"><input id="bq-q" placeholder="Buscar questão" oninput="renderBanco()"><select id="bq-a" onchange="renderBanco()"><option value="">Todos os assuntos</option>${as.map(a=>`<option>${esc(a)}</option>`).join('')}</select></div><div id="bq-list"></div>`;
+    renderBanco();
+  }
+}
+function linhaQuestao(q, extra){
+  const g=_pa.gab[q.id];
+  return `<div class="adm-les" style="border:1.5px solid var(--line);border-radius:12px;margin-top:8px;flex-wrap:wrap">
+    <span style="flex:1;min-width:200px">${esc(q.enunciado)} <span class="yt">${q.tipo==='multipla'?(q.opcoes||[]).length+' alternativas · certa: '+esc((q.opcoes||[])[g]??'—'):'resposta aberta'}</span>
+    ${q.assunto?` <span class="pill">${esc(q.assunto)}</span>`:''}</span>${extra}</div>`;
+}
+function renderBanco(){
+  const t=(val('bq-q')||'').toLowerCase(), a=val('bq-a');
+  const lista=_pa.qs.filter(q=>(!a||q.assunto===a) && (!t||q.enunciado.toLowerCase().includes(t)));
+  document.getElementById('bq-list').innerHTML = lista.length ? lista.map(q=>{
+    const n=_pa.pq.filter(x=>x.questao_id===q.id).length;
+    return linhaQuestao(q, `<span class="yt">${n?'em '+n+' prova(s)':'sem prova'}</span>
+      <button class="btn ghost sm" onclick="editarQuestao('${q.id}')">Editar</button>
+      <button class="btn danger sm" onclick="excluirQuestao('${q.id}')" aria-label="Excluir questão">🗑</button>`);
+  }).join('') : `<div class="state"><div class="ic">❓</div><h3>${_pa.qs.length?'Nenhuma questão encontrada':'O banco está vazio'}</h3><p>Adicione questões (dá pra colar várias de uma vez) e organize por assunto.</p><button class="btn" onclick="modalNovasQuestoes()">+ Adicionar questões</button></div>`;
+}
+async function criarQuestoes(txt, assunto, msgEl){
+  const lista=parseQuestoes(txt);
+  if(!lista.length){ msgEl.className='msg err'; msgEl.textContent='Escreva ao menos uma pergunta.'; return null; }
   const ruim=lista.findIndex(q=>q.tipo==='multipla' && q.correta===null);
-  if(ruim>=0){ m.className='msg err'; m.textContent=`Pergunta ${ruim+1} ("${lista[ruim].enunciado.slice(0,50)}"): marque a alternativa certa com * no início.`; return; }
-  btn.disabled=true; btn.textContent='Salvando…';
-  try{
-    for(const q of lista) await rpc('academy_questao_salvar',{p_id:null,p_prova:provaId,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta});
-    toast(lista.length+' pergunta(s) adicionada(s)'); modalProva(cursoId,moduloId);
-  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Adicionar perguntas'; }
+  if(ruim>=0){ msgEl.className='msg err'; msgEl.textContent=`Pergunta ${ruim+1} ("${lista[ruim].enunciado.slice(0,50)}"): marque a alternativa certa com * no início.`; return null; }
+  const ids=[];
+  for(const q of lista) ids.push(await rpc('academy_questao_salvar',{p_id:null,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta,p_assunto:assunto||null}));
+  return ids;
 }
-async function editarQuestao(cursoId,moduloId,qid){
-  let q, g=null;
-  try{ q=(await sel(`academy_questoes?id=eq.${qid}&select=*`))[0]; const r=await sel(`academy_gabarito?questao_id=eq.${qid}&select=correta`); if(r[0]) g=r[0].correta; }catch(e){ toast('Erro: '+e.message); return; }
-  abrirModal(`<h2>Editar pergunta</h2><p class="sub">${AJUDA_Q}</p>
-    <form onsubmit="salvarQuestao(event,'${cursoId}','${moduloId}','${qid}','${q.prova_id}')">
-      <textarea id="qe-txt" rows="8">${esc(questaoTexto(q,g))}</textarea>
-      <div class="msg" id="qe-m" role="alert"></div>
-      <button class="btn" type="submit" style="width:100%;margin-top:14px">Salvar pergunta</button>
-      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="modalProva('${cursoId}','${moduloId}')">Voltar</button>
+function modalNovasQuestoes(){
+  abrirModal(`<h2>Adicionar questões ao banco</h2><p class="sub">${AJUDA_Q}</p>
+    <form onsubmit="salvarNovasQuestoes(event)">
+      <label for="nq-a">Assunto (opcional)</label><input id="nq-a" list="nq-as" placeholder="Ex: Produtos, N1, Atendimento"><datalist id="nq-as">${assuntos().map(a=>`<option>${esc(a)}</option>`).join('')}</datalist>
+      <label for="nq-t">Questões</label><textarea id="nq-t" rows="10" placeholder="${esc(EXEMPLO_Q)}" required></textarea>
+      <div class="msg" id="nq-m" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">Adicionar ao banco</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Cancelar</button>
     </form>`, true);
 }
-async function salvarQuestao(e,cursoId,moduloId,qid,provaId){
+async function salvarNovasQuestoes(e){
+  e.preventDefault(); const btn=e.target.querySelector('button[type=submit]'), m=document.getElementById('nq-m'); btn.disabled=true; btn.textContent='Salvando…';
+  try{ const ids=await criarQuestoes(val('nq-t'), val('nq-a').trim(), m); if(!ids){ btn.disabled=false; btn.textContent='Adicionar ao banco'; return; }
+    fecharModal(); toast(ids.length+' questão(ões) adicionada(s)'); _subProvas='banco'; carregarProvasAdm(); }
+  catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Adicionar ao banco'; }
+}
+function editarQuestao(qid, voltar){
+  const q=_pa.qs.find(x=>x.id===qid); if(!q) return;
+  const n=_pa.pq.filter(x=>x.questao_id===qid).length;
+  abrirModal(`<h2>Editar questão</h2><p class="sub">${AJUDA_Q}${n>1?` Esta questão está em ${n} provas: a mudança vale para todas.`:''}</p>
+    <form onsubmit="salvarQuestao(event,'${qid}',${voltar?`'${voltar}'`:'null'})">
+      <label for="qe-a">Assunto</label><input id="qe-a" value="${esc(q.assunto||'')}" list="qe-as"><datalist id="qe-as">${assuntos().map(a=>`<option>${esc(a)}</option>`).join('')}</datalist>
+      <label for="qe-txt">Questão</label><textarea id="qe-txt" rows="8">${esc(questaoTexto(q,_pa.gab[qid]))}</textarea>
+      <div class="msg" id="qe-m" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">Salvar questão</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="${voltar?`abrirEditorProva()`:'fecharModal()'}">Voltar</button>
+    </form>`, true);
+}
+async function salvarQuestao(e,qid,voltar){
   e.preventDefault(); const m=document.getElementById('qe-m'); const q=parseQuestoes(val('qe-txt'))[0];
   if(!q){ m.className='msg err'; m.textContent='Escreva a pergunta.'; return; }
   if(q.tipo==='multipla' && q.correta===null){ m.className='msg err'; m.textContent='Marque a alternativa certa com * no início.'; return; }
-  try{ await rpc('academy_questao_salvar',{p_id:qid,p_prova:provaId,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta}); toast('Pergunta salva'); modalProva(cursoId,moduloId); }
-  catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; }
+  try{
+    await rpc('academy_questao_salvar',{p_id:qid,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta,p_assunto:val('qe-a').trim()||null});
+    toast('Questão salva'); await carregarProvasAdm(); if(voltar) abrirEditorProva(); else fecharModal();
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; }
 }
-async function excluirQuestao(cursoId,moduloId,qid){ if(!confirm('Excluir esta pergunta?'))return; try{ await rpc('academy_questao_excluir',{p_id:qid}); modalProva(cursoId,moduloId); }catch(e){ toast('Erro: '+e.message); } }
-async function excluirProva(cursoId,id){ if(!confirm('Excluir a prova inteira, com perguntas e notas?'))return; try{ await rpc('academy_prova_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
+async function excluirQuestao(qid){
+  const n=_pa.pq.filter(x=>x.questao_id===qid).length;
+  if(!confirm(n?`Esta questão está em ${n} prova(s) e sairá delas. Excluir mesmo?`:'Excluir esta questão?'))return;
+  try{ await rpc('academy_questao_excluir',{p_id:qid}); carregarProvasAdm(); }catch(e){ toast('Erro: '+e.message); }
+}
+async function excluirProva(id){
+  const vs=vinculosDe(id);
+  if(!confirm(`Excluir a prova${vs.length?` (está em ${vs.length} lugar(es) e será desvinculada)`:''}? As questões continuam no banco.`))return;
+  try{ await rpc('academy_prova_excluir',{p_id:id}); toast('Prova excluída'); carregarProvasAdm(); }catch(e){ toast('Erro: '+e.message); }
+}
+
+/* Editor de prova: estado local até salvar */
+let _pe=null;
+function editarProva(id){
+  const p=id?_pa.provas.find(x=>x.id===id):null;
+  _pe={id:id||null, titulo:p?p.titulo||'':'', instrucoes:p?p.instrucoes||'':'', nota_minima:p?p.nota_minima:70, questoes:id?qsDaProva(id):[], busca:'', assunto:''};
+  abrirEditorProva();
+}
+function lerCamposProva(){ if(!document.getElementById('pe-tit')) return; _pe.titulo=val('pe-tit'); _pe.instrucoes=val('pe-ins'); _pe.nota_minima=parseInt(val('pe-min'),10); if(isNaN(_pe.nota_minima)) _pe.nota_minima=70; }
+function abrirEditorProva(){
+  const vs=_pe.id?vinculosDe(_pe.id):[];
+  const opcoes=[]; _pa.cursos.forEach(c=>{ const g=[]; (c.academy_modulos||[]).slice().sort(byOrd).forEach(m=>{
+      (m.academy_aulas||[]).slice().sort(byOrd).forEach(a=>{ if(a.prova_id!==_pe.id||!_pe.id) g.push(`<option value="aula:${a.id}">${esc(m.titulo)} › depois de "${esc(a.titulo)}"${a.prova_id&&a.prova_id!==_pe.id?' (troca a prova atual)':''}</option>`); });
+      if(m.prova_id!==_pe.id||!_pe.id) g.push(`<option value="modulo:${m.id}">${esc(m.titulo)} › fim do módulo${m.prova_id&&m.prova_id!==_pe.id?' (troca a prova atual)':''}</option>`); });
+    if(g.length) opcoes.push(`<optgroup label="${esc(c.titulo)}">${g.join('')}</optgroup>`); });
+  abrirModal(`<h2>${_pe.id?'Editar prova':'Nova prova'}</h2>
+    <p class="sub">Monte a prova com questões do banco e escolha onde ela aparece. Nota mínima <b>0</b> = questionário (só registra as respostas).</p>
+    <label for="pe-tit">Título</label><input id="pe-tit" value="${esc(_pe.titulo)}" placeholder="Ex: Prova — Produtos do Armazém">
+    <label for="pe-ins">Instruções (opcional)</label><textarea id="pe-ins" rows="2">${esc(_pe.instrucoes)}</textarea>
+    <div class="row"><div><label for="pe-min">Nota mínima (%)</label><input id="pe-min" type="number" min="0" max="100" value="${_pe.nota_minima}"></div></div>
+
+    <h3 style="margin-top:24px;font-size:16px;font-weight:800">Questões da prova (<span id="pe-n">${_pe.questoes.length}</span>)</h3>
+    <div id="pe-qs"></div>
+
+    <h3 style="margin-top:24px;font-size:16px;font-weight:800">Adicionar do banco</h3>
+    <div class="row" style="margin-top:8px"><input id="pe-busca" placeholder="Buscar questão" value="${esc(_pe.busca)}" oninput="_pe.busca=this.value;renderPeBanco()">
+      <select id="pe-as" onchange="_pe.assunto=this.value;renderPeBanco()"><option value="">Todos os assuntos</option>${assuntos().map(a=>`<option ${_pe.assunto===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
+    <div id="pe-banco" style="max-height:320px;overflow:auto"></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;font-family:'Archivo'">Criar questões novas e já adicionar</summary>
+      <p class="sub" style="margin:8px 0;font-size:13px">${AJUDA_Q}</p>
+      <input id="pe-nas" placeholder="Assunto (opcional)" list="pe-nasl"><datalist id="pe-nasl">${assuntos().map(a=>`<option>${esc(a)}</option>`).join('')}</datalist>
+      <textarea id="pe-nq" rows="6" style="margin-top:8px" placeholder="${esc(EXEMPLO_Q)}"></textarea>
+      <div class="msg" id="pe-nm" role="alert"></div>
+      <button class="btn soft" type="button" style="width:100%;margin-top:8px" onclick="peCriarQuestoes(this)">Criar e adicionar</button>
+    </details>
+
+    <h3 style="margin-top:24px;font-size:16px;font-weight:800">Onde a prova aparece</h3>
+    ${_pe.id?`${vs.length?vs.map(v=>`<div class="adm-les" style="border:1.5px solid var(--line);border-radius:12px;margin-top:8px"><span style="flex:1">${esc(v.label)}</span><button class="btn danger sm" onclick="peDesvincular('${v.tipo}','${v.id}')">Remover</button></div>`).join(''):'<p class="sub" style="margin:6px 0">Ainda não aparece em nenhum curso.</p>'}
+      <select style="margin-top:10px" onchange="peVincular(this.value)"><option value="">+ Vincular a uma aula ou módulo…</option>${opcoes.join('')}</select>`
+      :'<p class="sub" style="margin:6px 0">Salve a prova para escolher onde ela aparece.</p>'}
+
+    <div class="msg" id="pe-m" role="alert"></div>
+    <button class="btn" style="width:100%;margin-top:20px" onclick="salvarProva(this)">Salvar prova</button>
+    <button class="btn ghost" style="width:100%;margin-top:9px" onclick="fecharModal()">Fechar</button>`, true);
+  renderPeQs(); renderPeBanco();
+}
+function renderPeQs(){
+  const el=document.getElementById('pe-qs'); if(!el) return; document.getElementById('pe-n').textContent=_pe.questoes.length;
+  el.innerHTML=_pe.questoes.length?_pe.questoes.map((qid,i)=>{ const q=_pa.qs.find(x=>x.id===qid); if(!q) return '';
+    return linhaQuestao({...q,enunciado:(i+1)+'. '+q.enunciado}, `<span class="mv"><button class="btn ghost sm" aria-label="Subir" onclick="peMover(${i},-1)">▲</button><button class="btn ghost sm" aria-label="Descer" onclick="peMover(${i},1)">▼</button></span>
+      <button class="btn ghost sm" onclick="lerCamposProva();editarQuestao('${q.id}','prova')">Editar</button>
+      <button class="btn danger sm" onclick="peRemover(${i})" aria-label="Tirar da prova">✕</button>`); }).join('')
+    :'<p class="sub" style="margin:6px 0">Nenhuma questão ainda. Adicione do banco abaixo.</p>';
+}
+function renderPeBanco(){
+  const el=document.getElementById('pe-banco'); if(!el) return; const t=(_pe.busca||'').toLowerCase();
+  const lista=_pa.qs.filter(q=>!_pe.questoes.includes(q.id) && (!_pe.assunto||q.assunto===_pe.assunto) && (!t||q.enunciado.toLowerCase().includes(t)));
+  el.innerHTML=lista.length?lista.map(q=>linhaQuestao(q,`<button class="btn soft sm" onclick="peAdd('${q.id}')">+ Adicionar</button>`)).join('')
+    :`<p class="sub" style="margin:6px 0">${_pa.qs.length?'Nenhuma questão disponível com esse filtro.':'O banco está vazio. Crie questões abaixo.'}</p>`;
+}
+function peAdd(id){ _pe.questoes.push(id); renderPeQs(); renderPeBanco(); }
+function peRemover(i){ _pe.questoes.splice(i,1); renderPeQs(); renderPeBanco(); }
+function peMover(i,d){ const j=i+d; if(j<0||j>=_pe.questoes.length) return; const q=_pe.questoes; [q[i],q[j]]=[q[j],q[i]]; renderPeQs(); }
+async function peCriarQuestoes(btn){
+  const m=document.getElementById('pe-nm'); btn.disabled=true;
+  try{ const ids=await criarQuestoes(val('pe-nq'), val('pe-nas').trim(), m); btn.disabled=false; if(!ids) return;
+    lerCamposProva(); _pe.questoes.push(...ids); await carregarProvasAdm(); abrirEditorProva(); toast(ids.length+' questão(ões) criada(s) e adicionada(s)'); }
+  catch(e){ m.className='msg err'; m.textContent='Erro: '+e.message; btn.disabled=false; }
+}
+async function gravarProva(){
+  lerCamposProva();
+  if(!_pe.titulo.trim()) throw new Error('Dê um título para a prova');
+  const id=await rpc('academy_prova_salvar',{p_id:_pe.id, p_titulo:_pe.titulo.trim(), p_instrucoes:_pe.instrucoes.trim()||null, p_nota_minima:_pe.nota_minima});
+  _pe.id=id; await rpc('academy_prova_definir_questoes',{p_prova:id, p_questoes:_pe.questoes});
+}
+async function salvarProva(btn){
+  const m=document.getElementById('pe-m'); btn.disabled=true; btn.textContent='Salvando…';
+  try{ const novo=!_pe.id; await gravarProva(); toast('Prova salva'); await carregarProvasAdm(); _subProvas='provas';
+    if(novo) abrirEditorProva(); else { fecharModal(); renderProvasAdm(); } }
+  catch(e){ m.className='msg err'; m.textContent='Erro: '+e.message; btn.disabled=false; btn.textContent='Salvar prova'; }
+}
+async function peVincular(v){
+  if(!v) return; const [tipo,id]=v.split(':');
+  try{ await gravarProva(); await rpc('academy_prova_vincular',{p_tipo:tipo,p_id:id,p_prova:_pe.id}); toast('Prova vinculada'); await carregarProvasAdm(); abrirEditorProva(); }
+  catch(e){ toast('Erro: '+e.message); }
+}
+async function peDesvincular(tipo,id){
+  try{ lerCamposProva(); await rpc('academy_prova_vincular',{p_tipo:tipo,p_id:id,p_prova:null}); toast('Vínculo removido'); await carregarProvasAdm(); abrirEditorProva(); }
+  catch(e){ toast('Erro: '+e.message); }
+}
 
 /* ── Resultados (gestor) ── */
 async function selTudo(path){   // o Supabase devolve no máx. 1000 linhas por vez
@@ -1300,9 +1453,10 @@ async function carregarResultados(){
   const box=document.getElementById('admin-res');
   box.innerHTML=`<div class="skeleton" style="height:120px;margin-bottom:12px"></div><div class="skeleton" style="height:120px"></div>`;
   try{
-    const [perfis,cursos,prog,tent,certs]=await Promise.all([
+    const [perfis,cursos,,prog,tent,certs]=await Promise.all([
       selTudo('academy_perfis?select=id,nome,apelido,email,is_gestor,ativo&order=nome.asc'),
-      sel('academy_cursos?select=*,academy_modulos(id,titulo,ordem,academy_aulas(id,ordem),academy_provas(id,titulo,nota_minima))&order=ordem.asc'),
+      sel('academy_cursos?select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,ordem,prova_id))&order=ordem.asc'),
+      carregarProvasMap(),
       selTudo('academy_progresso?concluida=eq.true&select=usuario_id,aula_id&order=id.asc'),
       selTudo('academy_tentativas?select=id,usuario_id,prova_id,nota,aprovado,respostas,created_at&order=created_at.desc'),
       selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em&order=id.asc')]);
@@ -1329,9 +1483,9 @@ function renderResultados(){
       const cert=certs.find(x=>x.usuario_id===p.id&&x.curso_id===c.id);
       return `<div class="res-row"><span><b>${esc(c.titulo)}</b>${cert?` <span class="pill ok" title="Código ${esc(cert.codigo)}">🎓 certificado</span>`:''}</span>
         <span><div class="bar"><i style="width:${pct}%"></i></div><span class="hbar-l" style="margin-top:4px"><span>${f}/${its.length} etapas</span><span class="tnum">${pct}%</span></span></span>
-        <span class="pv">${provas.map(pv=>{ const ts=tp.filter(t=>t.prova_id===pv.id); if(!ts.length) return `<span class="pill">${esc(pv._mod)}: —</span>`;
+        <span class="pv">${provas.map(pv=>{ const ts=tp.filter(t=>t.prova_id===pv.id); if(!ts.length) return `<span class="pill">${esc(pv.titulo)}: —</span>`;
           const best=Math.max(...ts.map(t=>t.nota)); const ok=ts.some(t=>t.aprovado);
-          return `<span class="pill ${ok?'ok':'no'}" title="${ts.length} tentativa(s)">${esc(pv._mod)}: ${pv.nota_minima>0?best+'%':'respondido'} · ${ts.length}x</span>`; }).join('')}</span></div>`;
+          return `<span class="pill ${ok?'ok':'no'}" title="${ts.length} tentativa(s)">${esc(pv.titulo)}: ${pv.nota_minima>0?best+'%':'respondido'} · ${ts.length}x</span>`; }).join('')}</span></div>`;
     }).join('');
     return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>${p.is_gestor?'<span class="tag">gestor</span>':''}${p.ativo===false?'<span class="pill no">inativo</span>':''}
         ${tp.length?`<button class="btn ghost sm" style="margin-inline-start:auto" onclick="verRespostas('${p.id}')">Ver respostas</button>`:''}</h3>
@@ -1341,8 +1495,8 @@ function renderResultados(){
 async function verRespostas(uid){
   const {perfis,cursos,tent}=_res, p=perfis.find(x=>x.id===uid), tp=tent.filter(t=>t.usuario_id===uid);
   const provaIds=[...new Set(tp.map(t=>t.prova_id))];
-  let qs=[]; try{ if(provaIds.length) qs=await sel(`academy_questoes?prova_id=in.(${provaIds.join(',')})&select=id,prova_id,enunciado,tipo,opcoes,ordem&order=ordem.asc`); }catch(e){}
-  const nomeProva=(id)=>{ for(const c of cursos){ const it=c._itens.find(i=>i.id===id); if(it) return c.titulo+' · '+it.titulo; } return 'Prova'; };
+  let qs=[]; try{ if(provaIds.length) qs=(await sel(`academy_prova_questoes?prova_id=in.(${provaIds.join(',')})&select=prova_id,ordem,academy_questoes(id,enunciado,tipo,opcoes)&order=ordem.asc`)).map(x=>({...x.academy_questoes,prova_id:x.prova_id})); }catch(e){}
+  const nomeProva=(id)=>(_provasMap[id]&&_provasMap[id].titulo)||'Prova';
   abrirModal(`<h2>Respostas de ${esc(p.nome||p.email)}</h2><p class="sub">Todas as tentativas, da mais recente para a mais antiga.</p>
     ${tp.map(t=>`<div class="q"><div class="qn">${esc(new Date(t.created_at).toLocaleString('pt-BR'))}</div>
       <div class="qe">${esc(nomeProva(t.prova_id))} — <span class="pill ${t.aprovado?'ok':'no'}">${t.nota}% ${t.aprovado?'aprovado':'reprovado'}</span></div>
