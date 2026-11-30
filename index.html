@@ -307,6 +307,57 @@
     .nav-links{display:none}
   }
   @media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{padding-inline:20px}.nav-in{padding:12px 20px}}
+
+  /* ── v3: sequência, provas, certificado, resultados ── */
+  .les.lock{cursor:not-allowed}
+  .les.lock .tt{color:var(--ink-3)}
+  .les.lock .mk{background:var(--paper-2)}
+  .les.prova .mk{border-style:dashed}
+  .watchbar{height:6px;border-radius:999px;background:var(--paper-2);overflow:hidden;position:relative;margin-top:16px}
+  .watchbar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--brand),var(--velocity));border-radius:999px;transition:width .4s var(--ease)}
+  .watch-l{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);margin-top:7px;font-weight:700;font-family:'Archivo'}
+  .passos{margin-top:18px;border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--paper)}
+  .passos h3{font-size:14px;font-weight:800;font-family:'Archivo';margin-bottom:8px}
+  .passos div{white-space:pre-wrap;color:var(--ink-2);font-size:15px;line-height:1.6}
+  .q{border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-top:14px}
+  .q .qn{font-family:'Archivo';font-weight:800;font-size:12px;color:var(--ink-3)}
+  .q .qe{font-weight:700;margin:4px 0 10px;white-space:pre-wrap}
+  .opt{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border-radius:10px;cursor:pointer;font-family:'Hanken Grotesk';font-size:15px;font-weight:500;color:var(--ink);margin:0;min-height:44px}
+  .opt:hover{background:var(--paper-2)}
+  .opt input{width:20px;height:20px;margin-top:2px;flex-shrink:0;accent-color:var(--brand)}
+  .lockbox{grid-column:1/-1}
+  .course.locked .cover{filter:grayscale(.65) brightness(.9)}
+  .course .lockt{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:800;font-family:'Archivo';color:var(--ink-2);margin-top:10px}
+  .mv{display:inline-flex;flex-direction:column;gap:2px}
+  .mv button{min-height:20px;height:20px;width:30px;padding:0;font-size:11px;line-height:1;border-radius:6px}
+  .adm-tabs{display:flex;gap:8px;margin-bottom:22px}
+  .res-user{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
+  .res-user h3{font-size:16px;font-weight:800;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .res-user .em{color:var(--ink-3);font-size:13px;font-weight:600}
+  .res-row{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(120px,1fr) 2fr;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px;margin-top:8px}
+  .res-row .bar{height:7px;border-radius:999px;background:var(--paper-2);position:relative;overflow:hidden}
+  .res-row .bar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--brand),var(--velocity))}
+  .res-row .pv{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{font-size:11.5px;font-weight:800;font-family:'Archivo';padding:3px 9px;border-radius:8px;background:var(--paper-2);color:var(--ink-2)}
+  .pill.ok{background:var(--success-soft);color:var(--success)}
+  .pill.no{background:oklch(56% 0.2 25 / .12);color:var(--danger)}
+  .cert{border:3px solid var(--brand);border-radius:18px;padding:38px 34px;text-align:center;background:var(--card);position:relative}
+  .cert::after{content:"";position:absolute;inset:8px;border:1px solid var(--line-2);border-radius:12px;pointer-events:none}
+  .cert .lg{display:flex;align-items:center;justify-content:center;gap:9px}
+  .cert .lg svg{height:26px;width:auto}
+  .cert .lg span{font-family:'Archivo';font-weight:900;font-size:20px;letter-spacing:-0.02em}
+  .cert .t1{font-family:'Archivo';font-weight:800;font-size:13px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin-top:26px}
+  .cert .nm{font-family:'Archivo';font-weight:900;font-size:clamp(26px,4vw,36px);letter-spacing:-0.03em;margin:14px 0 6px}
+  .cert .cs{font-size:16px;color:var(--ink-2)}
+  .cert .cs b{color:var(--ink)}
+  .cert .ft{display:flex;justify-content:space-between;gap:16px;margin-top:30px;font-size:12.5px;color:var(--ink-3);font-weight:700;font-family:'Archivo';flex-wrap:wrap}
+  @media (max-width:640px){ .res-row{grid-template-columns:1fr} }
+  @media print{
+    body>*:not(#modal){display:none!important}
+    .modal{position:static;display:block!important;background:none;backdrop-filter:none;padding:0}
+    .box{box-shadow:none;border:none;max-width:none!important;padding:0}
+    .no-print{display:none!important}
+  }
 </style>
 </head>
 <body>
@@ -383,10 +434,15 @@
   <section id="view-admin" class="view">
     <div class="wrap sec">
       <div class="sec-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
-        <div><h2>Gerenciar cursos</h2><p class="sub">Crie cursos, módulos e aulas. Cole o link do YouTube em cada aula.</p></div>
-        <button class="btn" onclick="modalCurso()">+ Novo curso</button>
+        <div><h2>Gerenciar</h2><p class="sub">Cursos, módulos, aulas, provas e o andamento de cada colaborador.</p></div>
+        <button class="btn" id="adm-novo" onclick="modalCurso()">+ Novo curso</button>
+      </div>
+      <div class="adm-tabs" role="tablist">
+        <button class="chip on" id="tab-cursos" role="tab" onclick="abaAdmin('cursos')">Cursos</button>
+        <button class="chip" id="tab-res" role="tab" onclick="abaAdmin('res')">Resultados</button>
       </div>
       <div id="admin-list" aria-live="polite"></div>
+      <div id="admin-res" aria-live="polite" style="display:none"></div>
     </div>
   </section>
 </main>
@@ -485,13 +541,14 @@ function refreshConta(){
 let _tt;
 function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(_tt); _tt=setTimeout(()=>el.classList.remove('show'),2600); }
 let _lastFocus=null;
-function abrirModal(html){ _lastFocus=document.activeElement; document.getElementById('modal-box').innerHTML=html; const m=document.getElementById('modal'); m.classList.add('open'); const f=m.querySelector('input,select,textarea,button'); if(f) f.focus(); }
-function fecharModal(){ document.getElementById('modal').classList.remove('open'); if(_lastFocus)_lastFocus.focus(); }
+function abrirModal(html, wide){ _lastFocus=document.activeElement; const bx=document.getElementById('modal-box'); bx.className='box'+(wide?' wide':''); bx.innerHTML=html; const m=document.getElementById('modal'); m.classList.add('open'); const f=m.querySelector('input,select,textarea,button'); if(f) f.focus(); }
+function fecharModal(){ if(typeof _prevYt!=='undefined' && _prevYt){ try{_prevYt.destroy()}catch(e){} _prevYt=null; } document.getElementById('modal').classList.remove('open'); if(_lastFocus)_lastFocus.focus(); }
 document.getElementById('modal').addEventListener('click',e=>{ if(e.target.id==='modal') fecharModal(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') fecharModal(); });
 
 /* ═══════════════ ROUTER ═══════════════ */
 function ir(v, anim){
+  if(v!=='curso' && typeof pararTracker==='function') pararTracker();
   ['catalogo','curso','admin'].forEach(x=>{ const el=document.getElementById('view-'+x); el.classList.toggle('on', x===v); el.classList.toggle('anim', x===v && anim!==false); });
   document.getElementById('nav-catalogo').classList.toggle('on', v==='catalogo');
   document.getElementById('nav-admin').classList.toggle('on', v==='admin');
@@ -510,26 +567,50 @@ const DEMO = [
   {id:'d5',titulo:'Estoque e Regras de Mapeamento',descricao:'SKU idêntico vs. apelido, reservas e Sem Estoque.',categoria:'Operações',nivel:'Avançado',emoji:'🏷️',cor:'teal',_demo:true,_aulas:5,_dur:'36 min'},
   {id:'d6',titulo:'Nota Fiscal Eletrônica',descricao:'Emissão vinculada ao pedido e conferência.',categoria:'Financeiro',nivel:'Intermediário',emoji:'🧾',cor:'amber',_demo:true,_aulas:6,_dur:'44 min'},
 ];
-let _cursos=[], _catAtual='Todos', _ehDemo=false, _prog={};
-
+let _cursos=[], _catAtual='Todos', _ehDemo=false, _prog={}, _progInfo={}, _aprov={};
+const byOrd=(a,b)=>((a.ordem||0)-(b.ordem||0)) || (a.id<b.id?-1:a.id>b.id?1:0);
+const provaDe=(m)=>Array.isArray(m.academy_provas)?(m.academy_provas[0]||null):(m.academy_provas||null);
+/* itens do curso em ordem: aulas do módulo, depois a prova do módulo */
+function itensDoCurso(c){
+  const out=[];
+  (c.academy_modulos||[]).slice().sort(byOrd).forEach(m=>{
+    (m.academy_aulas||[]).slice().sort(byOrd).forEach(a=>out.push({...a,tipo:'aula',_mod:m.titulo,_modId:m.id}));
+    const p=provaDe(m); if(p) out.push({...p,tipo:'prova',titulo:p.titulo||('Prova: '+m.titulo),_mod:m.titulo,_modId:m.id});
+  });
+  return out;
+}
+const feito=(it)=>it.tipo==='aula'?!!_prog[it.id]:!!_aprov[it.id];
+function cursoConcluido(id){ const c=_cursos.find(x=>x.id===id); return !!(c && c._itens.every(feito)); }
+function bloqueioCurso(c){
+  if(!c.prerequisito_id) return null;
+  if(U && cursoConcluido(c.prerequisito_id)) return null;
+  const pre=_cursos.find(x=>x.id===c.prerequisito_id);
+  return pre?pre.titulo:'o curso anterior';
+}
 async function carregarProgresso(){
-  _prog={}; if(!U) return;
-  try{ const r=await sel(`academy_progresso?usuario_id=eq.${U.id}&concluida=eq.true&select=aula_id`); r.forEach(x=>_prog[x.aula_id]=true); }catch(e){}
+  _prog={}; _progInfo={}; _aprov={}; if(!U) return;
+  try{
+    const [r,t]=await Promise.all([
+      sel(`academy_progresso?usuario_id=eq.${U.id}&select=aula_id,concluida,posicao_seg,assistido_seg`),
+      sel(`academy_tentativas?usuario_id=eq.${U.id}&aprovado=eq.true&select=prova_id`)]);
+    r.forEach(x=>{ _progInfo[x.aula_id]=x; if(x.concluida) _prog[x.aula_id]=true; });
+    t.forEach(x=>_aprov[x.prova_id]=true);
+  }catch(e){}
+}
+function calcCurso(c){
+  const itens=itensDoCurso(c), aulas=itens.filter(i=>i.tipo==='aula');
+  const feitos=itens.filter(feito).length;
+  return {...c,_itens:itens,_aulaIds:aulas.map(a=>a.id),_aulas:aulas.length,_provas:itens.length-aulas.length,
+    _feitas:aulas.filter(feito).length,_pct:itens.length?Math.round(feitos/itens.length*100):0};
 }
 async function carregarCatalogo(){
   const grid=document.getElementById('grid');
   grid.innerHTML = Array.from({length:3}).map(()=>`<div class="skeleton"><div class="sk" style="height:138px"></div><div style="padding:16px"><div class="sk" style="height:18px;width:70%;border-radius:6px"></div><div class="sk" style="height:12px;width:95%;border-radius:6px;margin-top:10px"></div><div class="sk" style="height:12px;width:40%;border-radius:6px;margin-top:14px"></div></div></div>`).join('');
   try{
     await carregarProgresso();
-    const cursos = await sel(`academy_cursos?publicado=eq.true&select=*,academy_modulos(id,academy_aulas(id))&order=ordem.asc`);
-    if(cursos && cursos.length){
-      _ehDemo=false;
-      _cursos = cursos.map(c=>{
-        const aulas=[]; (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).forEach(a=>aulas.push(a.id)));
-        const feitas=aulas.filter(id=>_prog[id]).length;
-        return {...c,_aulaIds:aulas,_aulas:aulas.length,_feitas:feitas,_pct:aulas.length?Math.round(feitas/aulas.length*100):0};
-      });
-    } else { _ehDemo=true; _cursos=DEMO.map(c=>({...c,_pct:0,_feitas:0})); }
+    const cursos = await sel(`academy_cursos?publicado=eq.true&select=*,academy_modulos(id,titulo,ordem,academy_aulas(id,ordem),academy_provas(id,titulo))&order=ordem.asc`);
+    if(cursos && cursos.length){ _ehDemo=false; _cursos = cursos.map(calcCurso); }
+    else { _ehDemo=true; _cursos=DEMO.map(c=>({...c,_pct:0,_feitas:0,_itens:[]})); }
     renderChips(); renderGrid(); renderMission(); renderContinuar();
   }catch(e){
     _cursos=[]; renderMission();
@@ -579,14 +660,16 @@ function filtrar(c){ _catAtual=c; renderChips(); renderGrid(); }
 
 function cardCurso(c){
   const dur=c._dur||'';
-  const pctLabel=c._demo?'Exemplo':(c._pct===100?'Concluído':c._pct>0?'Em andamento':'Não iniciado');
-  return `<button class="course" onclick="abrirCurso('${c.id}')" aria-label="Abrir curso ${esc(c.titulo)}">
+  const lock=c._demo?null:bloqueioCurso(c);
+  const pctLabel=c._demo?'Exemplo':lock?'Bloqueado':(c._pct===100?'Concluído':c._pct>0?'Em andamento':'Não iniciado');
+  return `<button class="course${lock?' locked':''}" onclick="abrirCurso('${c.id}')" aria-label="Abrir curso ${esc(c.titulo)}">
     <div class="cover cov-${esc(c.cor||'blue')}">
       ${c.categoria?`<span class="cat">${esc(c.categoria)}</span>`:''}${c.nivel?`<span class="lvl">${esc(c.nivel)}</span>`:''}
       <span class="mk" aria-hidden="true">${esc(c.emoji||'🎓')}</span>
     </div>
     <div class="cbody"><h3>${esc(c.titulo)}</h3><p class="cdesc">${esc(c.descricao||'')}</p>
-      <div class="cmeta"><span>${c._aulas||0} aulas</span>${dur?`<span class="d">·</span><span>${esc(dur)}</span>`:''}</div>
+      <div class="cmeta"><span>${c._aulas||0} aulas</span>${c._provas?`<span class="d">·</span><span>${c._provas} prova${c._provas>1?'s':''}</span>`:''}${c.certificado?`<span class="d">·</span><span>🎓 certificado</span>`:''}${dur?`<span class="d">·</span><span>${esc(dur)}</span>`:''}</div>
+      ${lock?`<div class="lockt">🔒 Requer: ${esc(lock)}</div>`:''}
     </div>
     <div class="cstat"><span class="pl">${pctLabel}</span><span class="tnum">${c._demo?'':c._pct+'%'}</span></div>
     <div class="ctrack"><i style="width:${c._demo?2:Math.max(c._pct,2)}%"></i></div>
@@ -634,69 +717,247 @@ function renderContinuar(){
 function continuar(){ const c=_cursos.find(c=>!c._demo && c._pct>0 && c._pct<100); if(c) abrirCurso(c.id); }
 
 /* ═══════════════ CURSO / PLAYER ═══════════════ */
-let _curso=null, _aulas=[], _aulaAtual=null;
-async function abrirCurso(id){
+let _curso=null, _itens=[], _atual=null;
+async function abrirCurso(id, itemId){
   const curso=_cursos.find(c=>c.id===id);
   if(curso && curso._demo){ abrirLogin('Entre e cadastre cursos reais em "Gerenciar" para assistir às aulas.'); return; }
   ir('curso');
+  pararTracker();
   document.getElementById('player-grid').innerHTML = `<div class="skeleton" style="aspect-ratio:16/9"></div><div class="skeleton" style="height:340px"></div>`;
   try{
-    const c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`))[0];
+    const c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*),academy_provas(*))&limit=1`))[0];
     if(!c){ toast('Curso não encontrado'); ir('catalogo'); return; }
-    (c.academy_modulos||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
-    (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0)));
-    _curso=c; _aulas=[]; (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).forEach(a=>_aulas.push({...a,_mod:m.titulo})));
     await carregarProgresso();
+    if(!_cursos.some(x=>x.id===c.prerequisito_id) && c.prerequisito_id){
+      try{ const pre=(await sel(`academy_cursos?id=eq.${c.prerequisito_id}&select=*,academy_modulos(id,titulo,ordem,academy_aulas(id,ordem),academy_provas(id,titulo))`))[0]; if(pre) _cursos.push(calcCurso(pre)); }catch(e){}
+    }
+    _curso=calcCurso(c); _itens=_curso._itens;
     document.getElementById('crumb-curso').innerHTML = `${c.categoria?esc(c.categoria)+' › ':''}<b style="color:var(--ink)">${esc(c.titulo)}</b>`;
-    _aulaAtual = _aulas.find(a=>!_prog[a.id]) || _aulas[0] || null;
+    const lock=bloqueioCurso(_curso);
+    if(lock && !papelSuper()){
+      document.getElementById('player-grid').innerHTML = `<div class="state lockbox"><div class="ic">🔒</div><h3>Este curso ainda está bloqueado</h3><p>Ele libera depois que você concluir <b>${esc(lock)}</b>.</p>${c.prerequisito_id&&_cursos.some(x=>x.id===c.prerequisito_id)?`<button class="btn" onclick="abrirCurso('${c.prerequisito_id}')">Ir para ${esc(lock)}</button>`:''}</div>`;
+      return;
+    }
+    _atual = (itemId && _itens.find(i=>i.id===itemId)) || _itens.find(i=>!feito(i)) || _itens[0] || null;
     renderPlayer();
   }catch(e){
     document.getElementById('player-grid').innerHTML = `<div class="state" role="alert" style="grid-column:1/-1"><div class="ic">⚠️</div><h3>Erro ao abrir o curso</h3><p>${esc(e.message)}</p><button class="btn" onclick="abrirCurso('${id}')">Tentar de novo</button></div>`;
   }
 }
-function ytEmbed(a){
-  if(a && a.youtube_id && /^[\w-]{6,}$/.test(a.youtube_id)){
-    return `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(a.youtube_id)}?rel=0" title="${esc(a.titulo)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-  }
-  return `<div class="ph"><div class="yt"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>Vídeo do YouTube aparece aqui<br><span style="font-size:13px">(cole o link no cadastro da aula)</span></div>`;
+function liberado(it){
+  if(papelSuper()) return true;                     // gestor pode pré-visualizar tudo
+  if(bloqueioCurso(_curso)) return false;
+  const i=_itens.indexOf(it); return _itens.slice(0,i).every(feito);
 }
+const temVideo=(a)=>a && a.youtube_id && /^[\w-]{6,}$/.test(a.youtube_id);
 function renderPlayer(){
-  const c=_curso, a=_aulaAtual;
-  const total=_aulas.length, feitas=_aulas.filter(x=>_prog[x.id]).length, pct=total?Math.round(feitas/total*100):0;
-  const idx=_aulas.findIndex(x=>x.id===(a&&a.id));
-  const concl=a&&_prog[a.id];
-  const mods=(c.academy_modulos||[]);
+  pararTracker();
+  document.getElementById('player-grid').innerHTML = `<div id="pl-main"></div><aside class="outline" id="pl-outline" aria-label="Conteúdo do curso"></aside>`;
+  renderOutline(); renderMain();
+}
+function renderOutline(){
+  const c=_curso, a=_atual, el=document.getElementById('pl-outline'); if(!el) return;
+  const total=_itens.length, feitos=_itens.filter(feito).length, pct=total?Math.round(feitos/total*100):0;
+  const concluido=total>0 && feitos===total;
+  const mods=(c.academy_modulos||[]).slice().sort(byOrd);
   const outline=mods.map(m=>{
-    const aulas=(m.academy_aulas||[]);
-    return `<div class="mod-h">${esc(m.titulo)} <span>${aulas.length} aula${aulas.length!==1?'s':''}</span></div><div class="trail">
-      ${aulas.map(x=>{ const ok=_prog[x.id], cur=a&&x.id===a.id, n=_aulas.findIndex(y=>y.id===x.id)+1;
-        return `<button class="les ${ok?'ok':''} ${cur?'cur':''}" onclick="trocarAula('${x.id}')" ${cur?'aria-current="true"':''}>
-          <span class="mk" aria-hidden="true">${ok?'✓':cur?'▶':n}</span><span class="tt">${esc(x.titulo)}</span><span class="du tnum">${esc(x.duracao||'')}</span></button>`;
+    const its=_itens.filter(i=>i._modId===m.id), nA=its.filter(i=>i.tipo==='aula').length;
+    return `<div class="mod-h">${esc(m.titulo)} <span>${nA} aula${nA!==1?'s':''}</span></div><div class="trail">
+      ${its.map(x=>{ const ok=feito(x), cur=a&&x.id===a.id, lk=!liberado(x), n=_itens.indexOf(x)+1;
+        return `<button class="les ${ok?'ok':''} ${cur?'cur':''} ${lk?'lock':''} ${x.tipo==='prova'?'prova':''}" onclick="trocarItem('${x.id}')" ${cur?'aria-current="true"':''} ${lk?'aria-disabled="true"':''}>
+          <span class="mk" aria-hidden="true">${ok?'✓':lk?'🔒':cur?'▶':x.tipo==='prova'?'?':n}</span><span class="tt">${esc(x.titulo)}</span><span class="du tnum">${x.tipo==='prova'?(x.nota_minima>0?'prova':'questionário'):esc(x.duracao||'')}</span></button>`;
       }).join('')}</div>`;
   }).join('');
-  document.getElementById('player-grid').innerHTML = `
-    <div><div class="vwrap"><div class="video">${ytEmbed(a)}</div>
-      <div class="v-body">
-        ${a?`<div class="km"><span>${esc(a._mod||'')}</span><span aria-hidden="true">•</span><span class="tnum">Aula ${idx+1} de ${total}</span></div>
-        <h1>${esc(a.titulo)}</h1>${a.descricao?`<p class="ptxt">${esc(a.descricao)}</p>`:''}
-        <div class="v-actions">
-          ${U ? (concl ? `<span class="done-pill">✓ Aula concluída</span><button class="btn ghost" onclick="desmarcar('${a.id}')">Desfazer</button>`
-                       : `<button class="btn" onclick="concluir('${a.id}')">✓ Marcar como concluída</button>`)
-              : `<button class="btn" onclick="abrirLogin('Entre com sua conta para salvar o progresso.')">Entrar para salvar progresso</button>`}
-          ${idx<total-1?`<button class="btn soft" onclick="proxima()">Próxima aula →</button>`:''}
-        </div>`
-        : `<p class="ptxt">Este curso ainda não tem aulas.</p>`}
-      </div></div></div>
-    <aside class="outline" aria-label="Conteúdo do curso">
-      <div class="ol-head"><h2>${esc(c.titulo)}</h2>
-        <div class="sub tnum">${total} aula${total!==1?'s':''}${U?` · ${feitas} concluída${feitas!==1?'s':''}`:''}</div>
-        ${U?`<div class="hbar"><i style="width:${pct}%"></i></div><div class="hbar-l"><span>Sua trajetória</span><span class="tnum">${pct}%</span></div>`:''}
-      </div>${outline}</aside>`;
+  el.innerHTML = `<div class="ol-head"><h2>${esc(c.titulo)}</h2>
+      <div class="sub tnum">${_curso._aulas} aula${_curso._aulas!==1?'s':''}${_curso._provas?` · ${_curso._provas} prova${_curso._provas!==1?'s':''}`:''}${U?` · ${feitos}/${total} etapas`:''}</div>
+      ${U?`<div class="hbar"><i style="width:${pct}%"></i></div><div class="hbar-l"><span>Sua trajetória</span><span class="tnum">${pct}%</span></div>`:''}
+      ${c.certificado?(U&&concluido?`<button class="btn sm" style="width:100%;margin-top:14px" onclick="abrirCertificado('${c.id}')">🎓 Ver meu certificado</button>`:`<div class="hbar-l" style="margin-top:10px"><span>🎓 Certificado ao concluir tudo</span></div>`):''}
+    </div>${outline}`;
 }
-function trocarAula(id){ _aulaAtual=_aulas.find(a=>a.id===id)||_aulaAtual; renderPlayer(); window.scrollTo({top:0,behavior:'smooth'}); }
-function proxima(){ const i=_aulas.findIndex(a=>a.id===_aulaAtual.id); if(i<_aulas.length-1){ _aulaAtual=_aulas[i+1]; renderPlayer(); window.scrollTo({top:0,behavior:'smooth'}); } }
-async function concluir(id){ _prog[id]=true; renderPlayer(); try{ await rpc('academy_progresso_set',{p_aula:id,p_concluir:true}); toast('Aula concluída! 🎉'); }catch(e){ delete _prog[id]; renderPlayer(); toast('Não foi possível salvar: '+e.message); } }
-async function desmarcar(id){ delete _prog[id]; renderPlayer(); try{ await rpc('academy_progresso_set',{p_aula:id,p_concluir:false}); }catch(e){ _prog[id]=true; renderPlayer(); toast('Não foi possível salvar: '+e.message); } }
+function trocarItem(id){
+  const it=_itens.find(x=>x.id===id); if(!it) return;
+  if(!liberado(it)){ toast(bloqueioCurso(_curso)?'Conclua o curso anterior primeiro.':'Conclua as etapas anteriores primeiro.'); return; }
+  _atual=it; pararTracker(); renderOutline(); renderMain(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function proximo(){
+  const i=_itens.indexOf(_atual), nx=_itens[i+1];
+  if(nx) trocarItem(nx.id);
+}
+function renderMain(){
+  const el=document.getElementById('pl-main'), a=_atual; if(!el) return;
+  if(!a){ el.innerHTML=`<div class="vwrap"><div class="v-body"><p class="ptxt">Este curso ainda não tem aulas.</p></div></div>`; return; }
+  if(a.tipo==='prova'){ renderProva(); return; }
+  const idx=_itens.indexOf(a), aulasTot=_curso._aulas, nAula=_itens.filter(i=>i.tipo==='aula').indexOf(a)+1;
+  const v=temVideo(a);
+  el.innerHTML = `<div class="vwrap"><div class="video">${v?`<div id="ytp"></div>`:`<div class="ph"><div class="yt"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>Vídeo do YouTube aparece aqui<br><span style="font-size:13px">(cole o link no cadastro da aula)</span></div>`}</div>
+    <div class="v-body">
+      <div class="km"><span>${esc(a._mod||'')}</span><span aria-hidden="true">•</span><span class="tnum">Aula ${nAula} de ${aulasTot}</span></div>
+      <h1>${esc(a.titulo)}</h1>${a.descricao?`<p class="ptxt">${esc(a.descricao)}</p>`:''}
+      ${a.conteudo?`<div class="passos"><h3>Passo a passo</h3><div>${esc(a.conteudo)}</div></div>`:''}
+      ${v&&U&&!_prog[a.id]?`<div class="watchbar"><i id="wb" style="width:0%"></i></div><div class="watch-l"><span>Assista até o fim para concluir (sem pular partes)</span><span class="tnum" id="wl">0%</span></div>`:''}
+      <div class="v-actions" id="pl-acoes"></div>
+    </div></div>`;
+  renderAcoes();
+  if(v) montarVideo(a);
+}
+function renderAcoes(){
+  const el=document.getElementById('pl-acoes'), a=_atual; if(!el||!a) return;
+  const nx=_itens[_itens.indexOf(a)+1];
+  const nxBtn = nx ? `<button class="btn soft" onclick="proximo()" ${(feito(a)||papelSuper())?'':'disabled'}>${nx.tipo==='prova'?'Ir para a prova →':'Próxima aula →'}</button>` : '';
+  if(!U){ el.innerHTML=`<button class="btn" onclick="abrirLogin('Entre com sua conta para salvar o progresso.')">Entrar para salvar progresso</button>`; return; }
+  if(_prog[a.id]) el.innerHTML=`<span class="done-pill">✓ Aula concluída</span>${nxBtn}`;
+  else if(!temVideo(a)) el.innerHTML=`<button class="btn" onclick="concluirAula('${a.id}')">✓ Marcar como concluída</button>${nxBtn}`;
+  else el.innerHTML=`<span class="done-pill" style="color:var(--ink-3)">Conclui sozinha ao terminar o vídeo</span>${nxBtn}`;
+}
+async function concluirAula(id){
+  try{
+    if(_trk && _trk.aula===id) await salvarPing();
+    await rpc('academy_aula_concluir',{p_aula:id});
+    _prog[id]=true; toast('Aula concluída! 🎉');
+    if(_trk && _trk.aula===id){ clearInterval(_trk.timer); _trk.timer=null; }
+    const wb=document.getElementById('wb'); if(wb){ wb.style.width='100%'; document.getElementById('wl').textContent='100%'; }
+    renderOutline(); renderAcoes();
+  }catch(e){ toast(e.message); if(_trk) _trk.concluindo=false; }
+}
+
+/* ── YouTube: rastreia o que foi realmente assistido ── */
+let _ytApi=null, _yt=null, _trk=null;
+function ytApi(){
+  if(_ytApi) return _ytApi;
+  _ytApi=new Promise(res=>{ window.onYouTubeIframeAPIReady=()=>res(window.YT); const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; document.head.appendChild(s); });
+  return _ytApi;
+}
+function pararTracker(){
+  if(_trk){ if(_trk.timer) clearInterval(_trk.timer); if(_trk.rastrear && !_prog[_trk.aula]) salvarPing(); }
+  _trk=null;
+  if(_yt){ try{ _yt.destroy(); }catch(e){} _yt=null; }
+}
+async function montarVideo(a){
+  const YT=await ytApi();
+  if(_atual!==a || !document.getElementById('ytp')) return;
+  const g=_progInfo[a.id]||{};
+  const rastrear=!!U && !_prog[a.id] && liberado(a);
+  const t={aula:a.id, dur:a.duracao_seg||0, max:g.posicao_seg||0, vistos:new Set(), lastPing:Date.now(), rastrear, concluindo:false, timer:null};
+  for(let i=0;i<Math.min(g.posicao_seg||0, g.assistido_seg||0);i++) t.vistos.add(i);
+  _trk=t;
+  _yt=new YT.Player('ytp',{videoId:a.youtube_id, playerVars:{rel:0, modestbranding:1, playsinline:1, start: rastrear?Math.max(0,Math.floor(t.max)-2):0},
+    events:{
+      onReady:e=>{ const d=Math.floor(e.target.getDuration()||0); if(d) t.dur=d; atualizarBarra(); },
+      onStateChange:e=>{ if(_trk!==t) return; if(e.data===YT.PlayerState.PAUSED) salvarPing(); if(e.data===YT.PlayerState.ENDED){ tick(); if(t.rastrear && !t.concluindo && !_prog[t.aula]) toast('Faltaram partes do vídeo. Volte e assista os trechos pulados para concluir.'); } }
+    }});
+  if(rastrear) t.timer=setInterval(tick,1000);
+}
+function tick(){
+  const t=_trk; if(!t||!_yt||!_yt.getCurrentTime||!t.rastrear) return;
+  const cur=_yt.getCurrentTime()||0;
+  if(!t.dur){ const d=Math.floor(_yt.getDuration()||0); if(d) t.dur=d; }
+  const agora=Date.now(), wall=(agora-(t.lastTick||agora))/1000, prev=(t.lastCur==null?cur:t.lastCur), delta=cur-prev;
+  t.lastTick=agora;
+  // pulo pra frente além do que já foi assistido (mais rápido que 2x do tempo real) → volta
+  if(cur > t.max + 3 && delta > wall*2 + 3){ _yt.seekTo(Math.max(0,t.max-1), true); t.lastCur=Math.max(0,t.max-1); toast('Assista ao vídeo sem pular partes.'); return; }
+  const st=_yt.getPlayerState();
+  if(st===1 || st===0){
+    // marca cada segundo entre a última leitura e agora (cobre aba em segundo plano)
+    if(delta>0 && delta <= wall*2 + 1.5){ for(let s=Math.floor(prev); s<=Math.floor(cur); s++) t.vistos.add(s); }
+    else t.vistos.add(Math.floor(cur));
+    if(st===0 && t.dur) t.vistos.add(t.dur-1);
+  }
+  t.lastCur=cur;
+  t.max=Math.max(t.max,cur);
+  atualizarBarra();
+  if(Date.now()-t.lastPing>15000) salvarPing();
+  if(t.dur && !t.concluindo && [...t.vistos].filter(x=>x<t.dur).length>=t.dur*0.9 && t.max>=t.dur-5){ t.concluindo=true; concluirAula(t.aula); }
+}
+function atualizarBarra(){
+  const t=_trk; if(!t||!t.dur) return; const p=Math.min(100,Math.round(t.vistos.size/t.dur*100));
+  const wb=document.getElementById('wb'), wl=document.getElementById('wl'); if(wb) wb.style.width=p+'%'; if(wl) wl.textContent=p+'%';
+}
+async function salvarPing(){
+  const t=_trk; if(!t||!t.rastrear) return; t.lastPing=Date.now();
+  const info={aula_id:t.aula, posicao_seg:Math.floor(t.max), assistido_seg:t.vistos.size}; _progInfo[t.aula]={..._progInfo[t.aula],...info};
+  try{ await rpc('academy_aula_ping',{p_aula:t.aula, p_posicao:Math.floor(t.max), p_assistido:[...t.vistos].filter(x=>!t.dur||x<t.dur).length, p_duracao:t.dur||null}); }catch(e){}
+}
+window.addEventListener('pagehide',()=>{ if(_trk && _trk.rastrear) salvarPing(); });
+
+/* ── Prova / questionário ── */
+async function renderProva(){
+  const el=document.getElementById('pl-main'), p=_atual;
+  const quest = p.nota_minima>0;
+  if(!U){ el.innerHTML=`<div class="vwrap"><div class="v-body"><h1>${esc(p.titulo)}</h1><p class="ptxt">Entre com sua conta para fazer ${quest?'a prova':'o questionário'}.</p><div class="v-actions"><button class="btn" onclick="abrirLogin()">Entrar</button></div></div></div>`; return; }
+  el.innerHTML=`<div class="vwrap"><div class="v-body"><div class="skeleton" style="height:240px"></div></div></div>`;
+  let qs=[], tent=[];
+  try{
+    [qs,tent]=await Promise.all([
+      sel(`academy_questoes?prova_id=eq.${p.id}&select=id,enunciado,tipo,opcoes,ordem&order=ordem.asc,id.asc`),
+      sel(`academy_tentativas?prova_id=eq.${p.id}&usuario_id=eq.${U.id}&select=nota,aprovado,created_at&order=created_at.desc`)]);
+  }catch(e){ el.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar</h3><p>${esc(e.message)}</p></div>`; return; }
+  if(_atual!==p) return;
+  const melhor=tent.reduce((m,x)=>Math.max(m,x.nota),-1), aprov=tent.some(x=>x.aprovado);
+  const nx=_itens[_itens.indexOf(p)+1];
+  el.innerHTML=`<div class="vwrap"><div class="v-body">
+    <div class="km"><span>${esc(p._mod||'')}</span><span aria-hidden="true">•</span><span>${quest?`Prova · mínimo ${p.nota_minima}%`:'Questionário'}</span><span aria-hidden="true">•</span><span class="tnum">${qs.length} pergunta${qs.length!==1?'s':''}</span></div>
+    <h1>${esc(p.titulo)}</h1>${p.instrucoes?`<p class="ptxt" style="white-space:pre-wrap">${esc(p.instrucoes)}</p>`:''}
+    ${tent.length?`<div class="msg ${aprov?'ok':'err'}" style="display:block;margin-top:16px">${aprov?`✓ ${quest?'Aprovado(a)':'Respondido'}${quest?` · melhor nota ${melhor}%`:''}. Você pode refazer se quiser.`:`Última tentativa: ${tent[0].nota}%. Você precisa de ${p.nota_minima}%. Revise as aulas e tente de novo.`}</div>`:''}
+    ${qs.length?`<form id="pv-form" onsubmit="enviarProva(event,'${p.id}')">
+      ${qs.map((q,i)=>`<fieldset class="q" style="min-width:0"><legend class="qn">PERGUNTA ${i+1}</legend><div class="qe">${esc(q.enunciado)}</div>
+        ${q.tipo==='multipla'
+          ? (q.opcoes||[]).map((o,j)=>`<label class="opt"><input type="radio" name="q_${q.id}" value="${j}" required><span>${esc(o)}</span></label>`).join('')
+          : `<textarea name="q_${q.id}" required placeholder="Sua resposta"></textarea>`}
+      </fieldset>`).join('')}
+      <div class="msg" id="pv-msg" role="alert"></div>
+      <div class="v-actions"><button class="btn" type="submit">${quest?'Enviar prova':'Enviar respostas'}</button>${aprov&&nx?`<button class="btn soft" type="button" onclick="proximo()">Continuar →</button>`:''}</div>
+    </form>`:`<p class="ptxt">Ainda não há perguntas cadastradas.</p>`}
+  </div></div>`;
+}
+async function enviarProva(e,id){
+  e.preventDefault();
+  const f=e.target, resp={};
+  new FormData(f).forEach((v,k)=>{ const qid=k.slice(2); resp[qid]=/^\d+$/.test(v)&&f.querySelector(`input[type=radio][name="${k}"]`)?+v:String(v).trim(); });
+  const btn=f.querySelector('button[type=submit]'), m=document.getElementById('pv-msg'); btn.disabled=true; btn.textContent='Corrigindo…';
+  try{
+    const r=await rpc('academy_prova_enviar',{p_prova:id, p_respostas:resp});
+    if(r.aprovado){
+      _aprov[id]=true; renderOutline();
+      const nx=_itens[_itens.indexOf(_atual)+1];
+      m.className='msg ok'; m.innerHTML = r.total? `✓ Aprovado(a) com <b>${r.nota}%</b> (${r.acertos} de ${r.total} certas).` : '✓ Respostas enviadas.';
+      btn.textContent='Enviado';
+      f.querySelector('.v-actions').insertAdjacentHTML('beforeend', nx?`<button class="btn soft" type="button" onclick="proximo()">Continuar →</button>`:(_itens.every(feito)?`<span class="done-pill">🎉 Curso concluído!</span>`:''));
+      toast(r.total?'Aprovado! 🎉':'Respostas enviadas!');
+    } else {
+      m.className='msg err'; m.innerHTML=`Você fez <b>${r.nota}%</b> (${r.acertos} de ${r.total} certas). O mínimo é ${r.minimo}%. Revise as aulas e tente de novo.`;
+      btn.disabled=false; btn.textContent='Tentar de novo';
+    }
+    m.scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Enviar'; }
+}
+
+/* ── Certificado ── */
+function htmlCert(c){
+  const d=new Date(c.emitido_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+  return `<div class="cert">
+      <div class="lg"><svg viewBox="0 0 122 30" aria-hidden="true"><use href="#up-logo"/></svg><span>Academy</span></div>
+      <div class="t1">Certificado de conclusão</div>
+      <div class="nm">${esc(c.nome)}</div>
+      <div class="cs">concluiu o curso <b>${esc(c.curso_titulo)}</b>,<br>com todas as aulas assistidas e as avaliações aprovadas.</div>
+      <div class="ft"><span>Emitido em ${esc(d)}</span><span>Código ${esc(c.codigo||'')}</span></div>
+    </div>`;
+}
+async function abrirCertificado(cursoId){
+  try{
+    let c=await rpc('academy_certificado_emitir',{p_curso:cursoId}); if(Array.isArray(c)) c=c[0];
+    const link=SITE+'#cert='+encodeURIComponent(c.codigo);
+    abrirModal(`${htmlCert(c)}
+      <p class="sub no-print" style="margin-top:14px">Qualquer pessoa pode conferir a validade em:<br><span style="word-break:break-all">${esc(link)}</span></p>
+      <div class="no-print" style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn" onclick="window.print()">Imprimir / salvar PDF</button><button class="btn ghost" onclick="fecharModal()">Fechar</button></div>`, true);
+  }catch(e){ toast(e.message); }
+}
+async function verificarCertificado(codigo){
+  try{
+    const r=(await rpc('academy_certificado_verificar',{p_codigo:codigo}))[0];
+    abrirModal(r?`<h2>✓ Certificado válido</h2><p class="sub">Código ${esc(codigo)}</p>${htmlCert({...r,codigo})}<button class="btn ghost no-print" style="width:100%;margin-top:14px" onclick="fecharModal()">Fechar</button>`
+               :`<h2>Certificado não encontrado</h2><p class="sub">O código ${esc(codigo)} não corresponde a nenhum certificado emitido.</p><button class="btn ghost" style="width:100%" onclick="fecharModal()">Fechar</button>`, !!r);
+  }catch(e){ toast(e.message); }
+}
 
 /* ═══════════════ LOGIN ═══════════════ */
 const AVISO_CSS='display:block;background:var(--brand-soft);border-color:var(--brand-ring);color:var(--brand-strong)';
@@ -789,20 +1050,36 @@ async function tratarRetornoEmail(){
 }
 
 /* ═══════════════ ADMIN ═══════════════ */
+let _abaAdm='cursos';
+function abaAdmin(a){
+  _abaAdm=a;
+  document.getElementById('tab-cursos').classList.toggle('on',a==='cursos');
+  document.getElementById('tab-res').classList.toggle('on',a==='res');
+  document.getElementById('admin-list').style.display=a==='cursos'?'':'none';
+  document.getElementById('admin-res').style.display=a==='res'?'':'none';
+  document.getElementById('adm-novo').style.display=a==='cursos'?'':'none';
+  if(a==='res') carregarResultados(); else carregarAdmin();
+}
+const mvBtns=(tipo,id,after)=>`<span class="mv"><button class="btn ghost sm" title="Subir" aria-label="Subir" onclick="mover('${tipo}','${id}',-1,${after})">▲</button><button class="btn ghost sm" title="Descer" aria-label="Descer" onclick="mover('${tipo}','${id}',1,${after})">▼</button></span>`;
+async function mover(tipo,id,dir,after){ try{ await rpc('academy_reordenar',{p_tipo:tipo,p_id:id,p_dir:dir}); after(); }catch(e){ toast('Erro ao mover: '+e.message); } }
+let _admCursos=[];
 async function carregarAdmin(){
   if(!papelSuper()){ ir('catalogo'); abrirLogin('Faça login como gestor para gerenciar cursos.'); return; }
+  if(_abaAdm==='res'){ abaAdmin('res'); return; }
   const box=document.getElementById('admin-list');
   box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
   try{
-    const cursos=await sel(`academy_cursos?select=*,academy_modulos(id,academy_aulas(id))&order=ordem.asc`);
+    const cursos=await sel(`academy_cursos?select=*,academy_modulos(id,academy_aulas(id),academy_provas(id))&order=ordem.asc,id.asc`);
+    _admCursos=cursos;
     if(!cursos.length){ box.innerHTML=`<div class="state"><div class="ic">📚</div><h3>Nenhum curso ainda</h3><p>Crie o primeiro curso para começar a montar as aulas.</p><button class="btn" onclick="modalCurso()">+ Novo curso</button></div>`; return; }
     box.innerHTML=cursos.map(c=>{
-      const nMod=(c.academy_modulos||[]).length, nAula=(c.academy_modulos||[]).reduce((s,m)=>s+(m.academy_aulas||[]).length,0);
-      return `<div class="adm-course"><div class="em cov-${esc(c.cor||'blue')}">${esc(c.emoji||'🎓')}</div>
-        <div><h3>${esc(c.titulo)} ${c.publicado?'':'<span class="tag" style="background:var(--paper-2);color:var(--ink-3)">rascunho</span>'}</h3>
-          <div class="mt">${esc(c.categoria||'—')} · ${nMod} módulo(s) · ${nAula} aula(s)</div></div>
+      const mods=c.academy_modulos||[], nMod=mods.length, nAula=mods.reduce((s,m)=>s+(m.academy_aulas||[]).length,0), nProva=mods.filter(m=>provaDe(m)).length;
+      const pre=c.prerequisito_id && cursos.find(x=>x.id===c.prerequisito_id);
+      return `<div class="adm-course">${mvBtns('curso',c.id,'carregarAdmin')}<div class="em cov-${esc(c.cor||'blue')}">${esc(c.emoji||'🎓')}</div>
+        <div><h3>${esc(c.titulo)} ${c.publicado?'':'<span class="tag" style="background:var(--paper-2);color:var(--ink-3)">rascunho</span>'} ${c.certificado?'<span class="tag">🎓 certificado</span>':''}</h3>
+          <div class="mt">${esc(c.categoria||'—')} · ${nMod} módulo(s) · ${nAula} aula(s) · ${nProva} prova(s)${pre?' · requer '+esc(pre.titulo):''}</div></div>
         <div class="sp">
-          <button class="btn ghost sm" onclick="gerenciarCurso('${c.id}')">Gerenciar aulas</button>
+          <button class="btn ghost sm" onclick="gerenciarCurso('${c.id}')">Aulas e provas</button>
           <button class="btn ghost sm" onclick="modalCurso('${c.id}')">Editar</button>
           <button class="btn danger sm" onclick="excluirCurso('${c.id}','${esc(c.titulo)}')" aria-label="Excluir ${esc(c.titulo)}">🗑</button>
         </div></div>`;
@@ -812,23 +1089,28 @@ async function carregarAdmin(){
 const CORES=['blue','navy','cyan','violet','teal','amber'];
 const adm=()=>({});   // a identidade do gestor vai no token do Supabase Auth
 async function modalCurso(id){
-  let c={titulo:'',descricao:'',categoria:'',nivel:'Básico',emoji:'🎓',cor:'blue',publicado:true,ordem:0};
+  let c={titulo:'',descricao:'',categoria:'',nivel:'Básico',emoji:'🎓',cor:'blue',publicado:true,ordem:0,prerequisito_id:null,certificado:false};
   if(id){ try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*&limit=1`))[0]||c; }catch(e){} }
+  const outros=_admCursos.filter(x=>x.id!==id);
   abrirModal(`<h2>${id?'Editar curso':'Novo curso'}</h2>
     <form onsubmit="salvarCurso(event,'${id||''}')">
       <label for="cs-tit">Título</label><input id="cs-tit" value="${esc(c.titulo)}" required>
       <label for="cs-desc">Descrição</label><textarea id="cs-desc">${esc(c.descricao||'')}</textarea>
       <div class="row">
-        <div><label for="cs-cat">Categoria</label><input id="cs-cat" value="${esc(c.categoria||'')}" placeholder="Atendimento" list="cats"><datalist id="cats"><option>Onboarding</option><option>Atendimento</option><option>Operações</option><option>Integrações</option><option>Financeiro</option></datalist></div>
+        <div><label for="cs-cat">Categoria</label><input id="cs-cat" value="${esc(c.categoria||'')}" placeholder="Atendimento" list="cats"><datalist id="cats"><option>Onboarding</option><option>Atendimento</option><option>Certificação</option><option>Operações</option><option>Integrações</option><option>Financeiro</option></datalist></div>
         <div><label for="cs-niv">Nível</label><select id="cs-niv"><option ${c.nivel==='Básico'?'selected':''}>Básico</option><option ${c.nivel==='Intermediário'?'selected':''}>Intermediário</option><option ${c.nivel==='Avançado'?'selected':''}>Avançado</option></select></div>
       </div>
       <div class="row">
         <div><label for="cs-emo">Emoji da capa</label><input id="cs-emo" value="${esc(c.emoji||'🎓')}" maxlength="4"></div>
         <div><label for="cs-cor">Cor</label><select id="cs-cor">${CORES.map(x=>`<option ${c.cor===x?'selected':''}>${x}</option>`).join('')}</select></div>
       </div>
-      <label style="display:flex;align-items:center;gap:9px;margin-top:16px;cursor:pointer;font-family:'Hanken Grotesk';text-transform:none"><input type="checkbox" id="cs-pub" ${c.publicado?'checked':''} style="width:auto"> Publicado (visível no catálogo)</label>
+      <label for="cs-pre">Pré-requisito (precisa concluir antes)</label>
+      <select id="cs-pre"><option value="">Nenhum — curso livre</option>${outros.map(o=>`<option value="${o.id}" ${c.prerequisito_id===o.id?'selected':''}>${esc(o.titulo)}</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:9px;margin-top:16px;cursor:pointer;font-family:'Hanken Grotesk';text-transform:none"><input type="checkbox" id="cs-cert" ${c.certificado?'checked':''} style="width:auto"> Emite certificado ao concluir</label>
+      <label style="display:flex;align-items:center;gap:9px;margin-top:10px;cursor:pointer;font-family:'Hanken Grotesk';text-transform:none"><input type="checkbox" id="cs-pub" ${c.publicado?'checked':''} style="width:auto"> Publicado (visível no catálogo)</label>
       <div class="msg" id="cs-msg" role="alert"></div>
       <button class="btn" type="submit" style="width:100%;margin-top:16px">${id?'Salvar':'Criar curso'}</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Cancelar</button>
     </form>`);
 }
 async function salvarCurso(e,id){
@@ -836,68 +1118,245 @@ async function salvarCurso(e,id){
   if(!val('cs-tit').trim()) return;
   const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Salvando…';
   try{
-    await rpc('academy_curso_salvar',{...adm(), p_id:id||null, p_titulo:val('cs-tit').trim(), p_descricao:val('cs-desc').trim(),
-      p_categoria:val('cs-cat').trim(), p_nivel:val('cs-niv'), p_emoji:val('cs-emo').trim()||'🎓', p_cor:val('cs-cor'), p_publicado:document.getElementById('cs-pub').checked });
+    await rpc('academy_curso_salvar',{p_id:id||null, p_titulo:val('cs-tit').trim(), p_descricao:val('cs-desc').trim(),
+      p_categoria:val('cs-cat').trim(), p_nivel:val('cs-niv'), p_emoji:val('cs-emo').trim()||'🎓', p_cor:val('cs-cor'),
+      p_publicado:document.getElementById('cs-pub').checked, p_prerequisito:val('cs-pre')||null, p_certificado:document.getElementById('cs-cert').checked });
     fecharModal(); toast('Curso salvo'); carregarAdmin();
   }catch(err){ const m=document.getElementById('cs-msg'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar'; }
 }
-async function excluirCurso(id,tit){ if(!confirm('Excluir o curso "'+tit+'" e todas as aulas? Essa ação não pode ser desfeita.'))return; try{ await rpc('academy_curso_excluir',{...adm(), p_id:id}); toast('Curso excluído'); carregarAdmin(); }catch(e){ toast('Erro ao excluir: '+e.message); } }
+async function excluirCurso(id,tit){ if(!confirm('Excluir o curso "'+tit+'" e todas as aulas? Essa ação não pode ser desfeita.'))return; try{ await rpc('academy_curso_excluir',{p_id:id}); toast('Curso excluído'); carregarAdmin(); }catch(e){ toast('Erro ao excluir: '+e.message); } }
+let _gcId=null;
 async function gerenciarCurso(id){
-  let c; try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`))[0]; }catch(e){ toast('Erro'); return; }
+  _gcId=id;
+  let c; try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*),academy_provas(id,titulo,nota_minima,academy_questoes(id)))&limit=1`))[0]; }catch(e){ toast('Erro: '+e.message); return; }
   if(!c)return;
-  (c.academy_modulos||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
-  (c.academy_modulos||[]).forEach(m=>(m.academy_aulas||[]).sort((a,b)=>(a.ordem||0)-(b.ordem||0)));
-  const mods=(c.academy_modulos||[]).map(m=>`
-    <div class="adm-mod"><div class="mh">${esc(m.titulo)}
-      <div style="margin-inline-start:auto;display:flex;gap:7px">
+  const re=`()=>gerenciarCurso('${id}')`;
+  const mods=(c.academy_modulos||[]).slice().sort(byOrd).map(m=>{
+    const p=provaDe(m), nq=p?(p.academy_questoes||[]).length:0;
+    return `<div class="adm-mod"><div class="mh">${mvBtns('modulo',m.id,re)}<span style="flex:1">${esc(m.titulo)}</span>
+        <button class="btn ghost sm" onclick="renomearModulo('${id}','${m.id}')">Renomear</button>
         <button class="btn soft sm" onclick="modalAula('${id}','${m.id}')">+ Aula</button>
         <button class="btn danger sm" onclick="excluirModulo('${id}','${m.id}')" aria-label="Excluir módulo">🗑</button>
-      </div></div>
-      ${(m.academy_aulas||[]).map(a=>`<div class="adm-les"><span>${a.youtube_id?'🎬':'▫️'}</span>
-        <span style="flex:1">${esc(a.titulo)} <span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}</span></span>
+      </div>
+      ${(m.academy_aulas||[]).slice().sort(byOrd).map(a=>`<div class="adm-les">${mvBtns('aula',a.id,re)}<span>${a.youtube_id?'🎬':'▫️'}</span>
+        <span style="flex:1">${esc(a.titulo)} <span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}${a.conteudo?' · passo a passo':''}</span></span>
         <button class="btn ghost sm" onclick="modalAula('${id}','${m.id}','${a.id}')">Editar</button>
         <button class="btn danger sm" onclick="excluirAula('${id}','${a.id}')" aria-label="Excluir aula">🗑</button></div>`).join('') || `<div class="adm-les" style="color:var(--ink-3)">Sem aulas ainda.</div>`}
-    </div>`).join('') || `<p style="color:var(--ink-2)">Nenhum módulo ainda. Crie o primeiro abaixo.</p>`;
-  abrirModal(`<h2>${esc(c.titulo)}</h2><p class="sub">Organize em módulos e adicione as aulas (com o link do YouTube).</p>${mods}
+      <div class="adm-les" style="background:var(--paper)"><span>📝</span>
+        ${p?`<span style="flex:1"><b>${esc(p.titulo||'Prova do módulo')}</b> <span class="yt">${p.nota_minima>0?'prova · mínimo '+p.nota_minima+'%':'questionário'} · ${nq} pergunta(s)</span></span>
+             <button class="btn ghost sm" onclick="modalProva('${id}','${m.id}')">Editar prova</button>`
+           :`<span style="flex:1;color:var(--ink-3)">Sem prova neste módulo</span><button class="btn soft sm" onclick="modalProva('${id}','${m.id}')">+ Prova ou questionário</button>`}
+      </div>
+    </div>`;
+  }).join('') || `<p style="color:var(--ink-2)">Nenhum módulo ainda. Crie o primeiro abaixo.</p>`;
+  abrirModal(`<h2>${esc(c.titulo)}</h2><p class="sub">Módulos em ordem, com as aulas (vídeo do YouTube) e uma prova opcional no fim de cada módulo. Use ▲▼ para mudar a ordem.</p>${mods}
     <form onsubmit="addModulo(event,'${id}')" style="margin-top:16px;display:flex;gap:9px;align-items:flex-end">
       <div style="flex:1"><label for="md-tit" style="margin-top:0">Novo módulo</label><input id="md-tit" placeholder="Ex: Fundamentos" required></div>
       <button class="btn" type="submit">Adicionar</button></form>
-    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="fecharModal()">Fechar</button>`);
-  document.getElementById('modal-box').classList.add('wide');
+    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="fecharModal();carregarAdmin()">Fechar</button>`, true);
 }
-async function addModulo(e,cursoId){ e.preventDefault(); const t=val('md-tit').trim(); if(!t)return; try{ await rpc('academy_modulo_salvar',{...adm(), p_id:null, p_curso:cursoId, p_titulo:t}); gerenciarCurso(cursoId); }catch(err){ toast('Erro ao criar módulo: '+err.message); } }
-async function excluirModulo(cursoId,id){ if(!confirm('Excluir módulo e suas aulas?'))return; try{ await rpc('academy_modulo_excluir',{...adm(), p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro'); } }
-function ytId(url){ if(!url)return''; const m=String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,})/); return m?m[1]:String(url).trim(); }
+async function addModulo(e,cursoId){ e.preventDefault(); const t=val('md-tit').trim(); if(!t)return; try{ await rpc('academy_modulo_salvar',{p_id:null, p_curso:cursoId, p_titulo:t}); gerenciarCurso(cursoId); }catch(err){ toast('Erro ao criar módulo: '+err.message); } }
+async function renomearModulo(cursoId,id){ const t=prompt('Novo nome do módulo:'); if(!t||!t.trim())return; try{ await rpc('academy_modulo_salvar',{p_id:id, p_curso:cursoId, p_titulo:t.trim()}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
+async function excluirModulo(cursoId,id){ if(!confirm('Excluir módulo, suas aulas e a prova?'))return; try{ await rpc('academy_modulo_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
+function ytId(url){ if(!url)return''; const m=String(url).match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{6,})/); return m?m[1]:String(url).trim(); }
+const fmtDur=(s)=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0'); };
+let _prevYt=null;
+async function previewAula(){
+  const id=ytId(val('au-yt')); const box=document.getElementById('au-prev-w'); document.getElementById('au-dseg').value='';
+  if(_prevYt){ try{_prevYt.destroy()}catch(e){} _prevYt=null; }
+  if(!id || !/^[\w-]{6,}$/.test(id)){ box.style.display='none'; return; }
+  box.style.display=''; box.innerHTML='<div id="au-prev"></div>';
+  const YT=await ytApi();
+  _prevYt=new YT.Player('au-prev',{videoId:id, playerVars:{rel:0}, events:{onReady:e=>{
+    const d=Math.floor(e.target.getDuration()||0);
+    if(d){ document.getElementById('au-dseg').value=d; if(!val('au-dur').trim()) document.getElementById('au-dur').value=fmtDur(d); }
+  }}});
+}
 async function modalAula(cursoId,moduloId,aulaId){
-  let a={titulo:'',youtube_id:'',duracao:'',descricao:'',ordem:0};
+  let a={titulo:'',youtube_id:'',duracao:'',descricao:'',conteudo:'',ordem:0};
   if(aulaId){ try{ a=(await sel(`academy_aulas?id=eq.${aulaId}&select=*&limit=1`))[0]||a; }catch(e){} }
   abrirModal(`<h2>${aulaId?'Editar aula':'Nova aula'}</h2>
     <form onsubmit="salvarAula(event,'${cursoId}','${moduloId}','${aulaId||''}')">
       <label for="au-tit">Título da aula</label><input id="au-tit" value="${esc(a.titulo)}" required>
-      <label for="au-yt">Link ou ID do YouTube</label><input id="au-yt" value="${esc(a.youtube_id||'')}" placeholder="https://youtu.be/XXXXXXXX ou só o ID">
-      <div class="row"><div><label for="au-dur">Duração</label><input id="au-dur" value="${esc(a.duracao||'')}" placeholder="11:24"></div></div>
-      <label for="au-desc">Descrição</label><textarea id="au-desc">${esc(a.descricao||'')}</textarea>
+      <label for="au-yt">Link ou ID do YouTube</label><input id="au-yt" value="${esc(a.youtube_id||'')}" placeholder="https://youtu.be/XXXXXXXX ou só o ID" onchange="previewAula()">
+      <div id="au-prev-w" class="video" style="display:none;margin-top:10px;border-radius:12px;overflow:hidden"></div>
+      <input type="hidden" id="au-dseg" value="">
+      <div class="row"><div><label for="au-dur">Duração</label><input id="au-dur" value="${esc(a.duracao||'')}" placeholder="preenchida sozinha"></div></div>
+      <label for="au-desc">Descrição curta</label><textarea id="au-desc">${esc(a.descricao||'')}</textarea>
+      <label for="au-cont">Passo a passo / procedimento (opcional)</label><textarea id="au-cont" rows="5" placeholder="1. Abra o chamado...&#10;2. Confira o pedido...">${esc(a.conteudo||'')}</textarea>
       <div class="msg" id="au-msg" role="alert"></div>
       <button class="btn" type="submit" style="width:100%;margin-top:16px">${aulaId?'Salvar aula':'Adicionar aula'}</button>
       <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="gerenciarCurso('${cursoId}')">Voltar</button>
-    </form>`);
+    </form>`, true);
+  if(a.youtube_id) previewAula();
 }
 async function salvarAula(e,cursoId,moduloId,aulaId){
   e.preventDefault();
   if(!val('au-tit').trim())return;
   const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Salvando…';
   try{
-    await rpc('academy_aula_salvar',{...adm(), p_id:aulaId||null, p_modulo:moduloId, p_titulo:val('au-tit').trim(),
-      p_youtube:ytId(val('au-yt')), p_duracao:val('au-dur').trim(), p_descricao:val('au-desc').trim() });
+    const dseg=parseInt(val('au-dseg'),10);
+    await rpc('academy_aula_salvar',{p_id:aulaId||null, p_modulo:moduloId, p_titulo:val('au-tit').trim(),
+      p_youtube:ytId(val('au-yt')), p_duracao:val('au-dur').trim(), p_descricao:val('au-desc').trim(),
+      p_conteudo:val('au-cont').trim()||null, p_duracao_seg:dseg>0?dseg:null });
+    if(_prevYt){ try{_prevYt.destroy()}catch(_){} _prevYt=null; }
     toast('Aula salva'); gerenciarCurso(cursoId);
   }catch(err){ const m=document.getElementById('au-msg'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar'; }
 }
-async function excluirAula(cursoId,id){ if(!confirm('Excluir esta aula?'))return; try{ await rpc('academy_aula_excluir',{...adm(), p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro'); } }
+async function excluirAula(cursoId,id){ if(!confirm('Excluir esta aula?'))return; try{ await rpc('academy_aula_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
+
+/* ── Provas (gestor) ── */
+function parseQuestoes(txt){
+  return String(txt||'').replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length).map(ls=>{
+    const enunciado=ls[0].replace(/^\d+\s*[\).:-]\s*/,''); const ops=ls.slice(1);
+    if(!ops.length) return {enunciado,tipo:'aberta',opcoes:[],correta:null};
+    let correta=null; const opcoes=ops.map((o,i)=>{ if(/^\*/.test(o)){ correta=i; o=o.replace(/^\*\s*/,''); } return o.replace(/^[a-hA-H]\s*[\).]\s+/,''); });
+    return {enunciado,tipo:'multipla',opcoes,correta};
+  });
+}
+const questaoTexto=(q,gab)=>[q.enunciado,...(q.tipo==='multipla'?(q.opcoes||[]).map((o,i)=>(gab===i?'*':'')+o):[])].join('\n');
+const AJUDA_Q=`Uma pergunta por bloco, com uma linha em branco entre elas. Primeira linha = pergunta. Linhas seguintes = alternativas; marque a certa com <b>*</b> no início. Sem alternativas = resposta aberta.`;
+const EXEMPLO_Q='Qual o prazo de resposta (SLA) do N1?\nAté 5 minutos\n*Até 15 minutos\nAté 1 hora\n\nDescreva como você confere um pedido antes de responder.';
+async function modalProva(cursoId,moduloId){
+  let p=null, qs=[], gab={};
+  try{
+    p=(await sel(`academy_provas?modulo_id=eq.${moduloId}&select=*`))[0]||null;
+    if(p){
+      qs=await sel(`academy_questoes?prova_id=eq.${p.id}&select=*&order=ordem.asc,id.asc`);
+      if(qs.length){ (await sel(`academy_gabarito?questao_id=in.(${qs.map(q=>q.id).join(',')})&select=*`)).forEach(g=>gab[g.questao_id]=g.correta); }
+    }
+  }catch(e){ toast('Erro: '+e.message); return; }
+  const re=`()=>modalProva('${cursoId}','${moduloId}')`;
+  abrirModal(`<h2>${p?'Prova do módulo':'Nova prova ou questionário'}</h2>
+    <p class="sub">Fica no fim do módulo. O colaborador só avança depois de atingir a nota mínima. Use nota mínima <b>0</b> para um questionário que só registra as respostas.</p>
+    <form onsubmit="salvarProva(event,'${cursoId}','${moduloId}')">
+      <label for="pv-tit">Título</label><input id="pv-tit" value="${esc(p?p.titulo||'':'')}" placeholder="Ex: Prova N1 — Fundamentos" required>
+      <label for="pv-ins">Instruções (opcional)</label><textarea id="pv-ins" rows="2">${esc(p?p.instrucoes||'':'')}</textarea>
+      <div class="row"><div><label for="pv-min">Nota mínima (%)</label><input id="pv-min" type="number" min="0" max="100" value="${p?p.nota_minima:70}" required></div></div>
+      <div class="msg" id="pv-m" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">${p?'Salvar dados da prova':'Criar prova'}</button>
+    </form>
+    ${p?`<h3 style="margin-top:26px;font-size:16px;font-weight:800">Perguntas (${qs.length})</h3>
+      ${qs.map((q,i)=>`<div class="adm-les" style="border:1.5px solid var(--line);border-radius:12px;margin-top:8px">${mvBtns('questao',q.id,re)}
+        <span style="flex:1"><b>${i+1}.</b> ${esc(q.enunciado)} <span class="yt">${q.tipo==='multipla'?(q.opcoes||[]).length+' alternativas · certa: '+esc((q.opcoes||[])[gab[q.id]]??'—'):'resposta aberta'}</span></span>
+        <button class="btn ghost sm" onclick="editarQuestao('${cursoId}','${moduloId}','${q.id}')">Editar</button>
+        <button class="btn danger sm" onclick="excluirQuestao('${cursoId}','${moduloId}','${q.id}')" aria-label="Excluir pergunta">🗑</button></div>`).join('')}
+      <form onsubmit="addQuestoes(event,'${cursoId}','${moduloId}','${p.id}')" style="margin-top:16px">
+        <label for="q-txt">Adicionar perguntas (pode colar várias de uma vez)</label>
+        <p class="sub" style="margin:0 0 8px;font-size:13px">${AJUDA_Q}</p>
+        <textarea id="q-txt" rows="7" placeholder="${esc(EXEMPLO_Q)}"></textarea>
+        <div class="msg" id="q-m" role="alert"></div>
+        <button class="btn soft" type="submit" style="width:100%;margin-top:10px">Adicionar perguntas</button>
+      </form>
+      <button class="btn danger" style="width:100%;margin-top:18px" onclick="excluirProva('${cursoId}','${p.id}')">Excluir prova</button>`:''}
+    <button class="btn ghost" style="width:100%;margin-top:9px" onclick="gerenciarCurso('${cursoId}')">Voltar</button>`, true);
+}
+async function salvarProva(e,cursoId,moduloId){
+  e.preventDefault(); const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true;
+  try{ await rpc('academy_prova_salvar',{p_modulo:moduloId, p_titulo:val('pv-tit').trim(), p_instrucoes:val('pv-ins').trim()||null, p_nota_minima:parseInt(val('pv-min'),10)||0}); toast('Prova salva'); modalProva(cursoId,moduloId); }
+  catch(err){ const m=document.getElementById('pv-m'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; }
+}
+async function addQuestoes(e,cursoId,moduloId,provaId){
+  e.preventDefault(); const m=document.getElementById('q-m'), btn=e.target.querySelector('button[type=submit]');
+  const lista=parseQuestoes(val('q-txt'));
+  if(!lista.length){ m.className='msg err'; m.textContent='Escreva ao menos uma pergunta.'; return; }
+  const ruim=lista.findIndex(q=>q.tipo==='multipla' && q.correta===null);
+  if(ruim>=0){ m.className='msg err'; m.textContent=`Pergunta ${ruim+1} ("${lista[ruim].enunciado.slice(0,50)}"): marque a alternativa certa com * no início.`; return; }
+  btn.disabled=true; btn.textContent='Salvando…';
+  try{
+    for(const q of lista) await rpc('academy_questao_salvar',{p_id:null,p_prova:provaId,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta});
+    toast(lista.length+' pergunta(s) adicionada(s)'); modalProva(cursoId,moduloId);
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Adicionar perguntas'; }
+}
+async function editarQuestao(cursoId,moduloId,qid){
+  let q, g=null;
+  try{ q=(await sel(`academy_questoes?id=eq.${qid}&select=*`))[0]; const r=await sel(`academy_gabarito?questao_id=eq.${qid}&select=correta`); if(r[0]) g=r[0].correta; }catch(e){ toast('Erro: '+e.message); return; }
+  abrirModal(`<h2>Editar pergunta</h2><p class="sub">${AJUDA_Q}</p>
+    <form onsubmit="salvarQuestao(event,'${cursoId}','${moduloId}','${qid}','${q.prova_id}')">
+      <textarea id="qe-txt" rows="8">${esc(questaoTexto(q,g))}</textarea>
+      <div class="msg" id="qe-m" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">Salvar pergunta</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="modalProva('${cursoId}','${moduloId}')">Voltar</button>
+    </form>`, true);
+}
+async function salvarQuestao(e,cursoId,moduloId,qid,provaId){
+  e.preventDefault(); const m=document.getElementById('qe-m'); const q=parseQuestoes(val('qe-txt'))[0];
+  if(!q){ m.className='msg err'; m.textContent='Escreva a pergunta.'; return; }
+  if(q.tipo==='multipla' && q.correta===null){ m.className='msg err'; m.textContent='Marque a alternativa certa com * no início.'; return; }
+  try{ await rpc('academy_questao_salvar',{p_id:qid,p_prova:provaId,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta}); toast('Pergunta salva'); modalProva(cursoId,moduloId); }
+  catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; }
+}
+async function excluirQuestao(cursoId,moduloId,qid){ if(!confirm('Excluir esta pergunta?'))return; try{ await rpc('academy_questao_excluir',{p_id:qid}); modalProva(cursoId,moduloId); }catch(e){ toast('Erro: '+e.message); } }
+async function excluirProva(cursoId,id){ if(!confirm('Excluir a prova inteira, com perguntas e notas?'))return; try{ await rpc('academy_prova_excluir',{p_id:id}); gerenciarCurso(cursoId); }catch(e){ toast('Erro: '+e.message); } }
+
+/* ── Resultados (gestor) ── */
+async function selTudo(path){   // o Supabase devolve no máx. 1000 linhas por vez
+  let out=[], off=0;
+  for(;;){ const r=await sel(`${path}&limit=1000&offset=${off}`); out=out.concat(r); if(r.length<1000) break; off+=1000; }
+  return out;
+}
+let _res=null;
+async function carregarResultados(){
+  const box=document.getElementById('admin-res');
+  box.innerHTML=`<div class="skeleton" style="height:120px;margin-bottom:12px"></div><div class="skeleton" style="height:120px"></div>`;
+  try{
+    const [perfis,cursos,prog,tent,certs]=await Promise.all([
+      selTudo('academy_perfis?select=id,nome,apelido,email,is_gestor,ativo&order=nome.asc'),
+      sel('academy_cursos?select=*,academy_modulos(id,titulo,ordem,academy_aulas(id,ordem),academy_provas(id,titulo,nota_minima))&order=ordem.asc'),
+      selTudo('academy_progresso?concluida=eq.true&select=usuario_id,aula_id&order=id.asc'),
+      selTudo('academy_tentativas?select=id,usuario_id,prova_id,nota,aprovado,respostas,created_at&order=created_at.desc'),
+      selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em&order=id.asc')]);
+    _res={perfis,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs};
+    box.innerHTML=`<input id="res-q" placeholder="Buscar colaborador por nome ou e-mail" oninput="renderResultados()" style="margin-bottom:14px"><div id="res-list"></div>`;
+    renderResultados();
+  }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar resultados</h3><p>${esc(e.message)}</p><button class="btn" onclick="carregarResultados()">Tentar de novo</button></div>`; }
+}
+function renderResultados(){
+  const {perfis,cursos,prog,tent,certs}=_res, q=(val('res-q')||'').toLowerCase();
+  const lista=perfis.filter(p=>!q || (p.nome||'').toLowerCase().includes(q) || (p.email||'').toLowerCase().includes(q));
+  const el=document.getElementById('res-list');
+  if(!lista.length){ el.innerHTML=`<div class="state"><div class="ic">👥</div><h3>Nenhum colaborador encontrado</h3><p>Cadastre pessoas em Authentication → Users no Supabase.</p></div>`; return; }
+  el.innerHTML=lista.map(p=>{
+    const pr=new Set(prog.filter(x=>x.usuario_id===p.id).map(x=>x.aula_id));
+    const tp=tent.filter(x=>x.usuario_id===p.id);
+    const ap=new Set(tp.filter(x=>x.aprovado).map(x=>x.prova_id));
+    const linhas=cursos.map(c=>{
+      const its=c._itens; if(!its.length) return '';
+      const f=its.filter(i=>i.tipo==='aula'?pr.has(i.id):ap.has(i.id)).length;
+      const provas=its.filter(i=>i.tipo==='prova');
+      if(!f && !provas.some(pv=>tp.some(t=>t.prova_id===pv.id))) return '';
+      const pct=Math.round(f/its.length*100);
+      const cert=certs.find(x=>x.usuario_id===p.id&&x.curso_id===c.id);
+      return `<div class="res-row"><span><b>${esc(c.titulo)}</b>${cert?` <span class="pill ok" title="Código ${esc(cert.codigo)}">🎓 certificado</span>`:''}</span>
+        <span><div class="bar"><i style="width:${pct}%"></i></div><span class="hbar-l" style="margin-top:4px"><span>${f}/${its.length} etapas</span><span class="tnum">${pct}%</span></span></span>
+        <span class="pv">${provas.map(pv=>{ const ts=tp.filter(t=>t.prova_id===pv.id); if(!ts.length) return `<span class="pill">${esc(pv._mod)}: —</span>`;
+          const best=Math.max(...ts.map(t=>t.nota)); const ok=ts.some(t=>t.aprovado);
+          return `<span class="pill ${ok?'ok':'no'}" title="${ts.length} tentativa(s)">${esc(pv._mod)}: ${pv.nota_minima>0?best+'%':'respondido'} · ${ts.length}x</span>`; }).join('')}</span></div>`;
+    }).join('');
+    return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>${p.is_gestor?'<span class="tag">gestor</span>':''}${p.ativo===false?'<span class="pill no">inativo</span>':''}
+        ${tp.length?`<button class="btn ghost sm" style="margin-inline-start:auto" onclick="verRespostas('${p.id}')">Ver respostas</button>`:''}</h3>
+      ${linhas || `<div class="res-row" style="color:var(--ink-3)"><span>Ainda não começou nenhum curso.</span></div>`}</div>`;
+  }).join('');
+}
+async function verRespostas(uid){
+  const {perfis,cursos,tent}=_res, p=perfis.find(x=>x.id===uid), tp=tent.filter(t=>t.usuario_id===uid);
+  const provaIds=[...new Set(tp.map(t=>t.prova_id))];
+  let qs=[]; try{ if(provaIds.length) qs=await sel(`academy_questoes?prova_id=in.(${provaIds.join(',')})&select=id,prova_id,enunciado,tipo,opcoes,ordem&order=ordem.asc`); }catch(e){}
+  const nomeProva=(id)=>{ for(const c of cursos){ const it=c._itens.find(i=>i.id===id); if(it) return c.titulo+' · '+it.titulo; } return 'Prova'; };
+  abrirModal(`<h2>Respostas de ${esc(p.nome||p.email)}</h2><p class="sub">Todas as tentativas, da mais recente para a mais antiga.</p>
+    ${tp.map(t=>`<div class="q"><div class="qn">${esc(new Date(t.created_at).toLocaleString('pt-BR'))}</div>
+      <div class="qe">${esc(nomeProva(t.prova_id))} — <span class="pill ${t.aprovado?'ok':'no'}">${t.nota}% ${t.aprovado?'aprovado':'reprovado'}</span></div>
+      ${qs.filter(q=>q.prova_id===t.prova_id).map((q,i)=>{ const r=(t.respostas||{})[q.id]; const txt=q.tipo==='multipla'?((q.opcoes||[])[r]??'—'):(r||'—');
+        return `<div style="margin-top:8px;font-size:14px"><b>${i+1}. ${esc(q.enunciado)}</b><div style="color:var(--ink-2);white-space:pre-wrap">${esc(txt)}</div></div>`; }).join('')}
+    </div>`).join('')}
+    <button class="btn ghost" style="width:100%;margin-top:16px" onclick="fecharModal()">Fechar</button>`, true);
+}
 const val=(id)=>document.getElementById(id).value;
 
 /* ═══════════════ BOOT ═══════════════ */
 refreshConta();
 (async()=>{
+  const mc=location.hash.match(/^#cert=([\w-]+)/); if(mc){ history.replaceState(null,'',SITE); verificarCertificado(decodeURIComponent(mc[1])); }
   if(/access_token=|error=/.test(location.hash)){ await tratarRetornoEmail(); if(U) return; }
   else if(S){ try{ await carregarPerfil(); }catch(e){ if(!U) toast(e.message); } refreshConta(); }
   carregarCatalogo();
