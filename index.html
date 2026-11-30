@@ -888,6 +888,8 @@ async function salvarPing(){
 window.addEventListener('pagehide',()=>{ if(_trk && _trk.rastrear) salvarPing(); });
 
 /* ── Prova / questionário ── */
+// alternativas em ordem aleatória a cada vez (o valor enviado continua sendo o índice original)
+function embaralhar(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 async function renderProva(){
   const el=document.getElementById('pl-main'), p=_atual;
   const quest = p.nota_minima>0;
@@ -909,7 +911,7 @@ async function renderProva(){
     ${qs.length?`<form id="pv-form" onsubmit="enviarProva(event,'${p.id}')">
       ${qs.map((q,i)=>`<fieldset class="q" style="min-width:0"><legend class="qn">PERGUNTA ${i+1}</legend><div class="qe">${esc(q.enunciado)}</div>
         ${q.tipo==='multipla'
-          ? (q.opcoes||[]).map((o,j)=>`<label class="opt"><input type="radio" name="q_${q.id}" value="${j}" required><span>${esc(o)}</span></label>`).join('')
+          ? embaralhar((q.opcoes||[]).map((o,j)=>[o,j])).map(([o,j])=>`<label class="opt"><input type="radio" name="q_${q.id}" value="${j}" required><span>${esc(o)}</span></label>`).join('')
           : `<textarea name="q_${q.id}" required placeholder="Sua resposta"></textarea>`}
       </fieldset>`).join('')}
       <div class="msg" id="pv-msg" role="alert"></div>
@@ -1261,7 +1263,7 @@ function renderProvasAdm(){
       <button class="chip ${_subProvas==='provas'?'on':''}" onclick="_subProvas='provas';renderProvasAdm()">Provas (${provas.length})</button>
       <button class="chip ${_subProvas==='banco'?'on':''}" onclick="_subProvas='banco';renderProvasAdm()">Banco de questões (${qs.length})</button>
       <span style="margin-inline-start:auto"></span>
-      ${_subProvas==='provas'?`<button class="btn" onclick="editarProva()">+ Nova prova</button>`:`<button class="btn" onclick="modalNovasQuestoes()">+ Adicionar questões</button>`}
+      <button class="btn soft" onclick="modalImportar()">⬆ Importar arquivos</button>${_subProvas==='provas'?`<button class="btn" onclick="editarProva()">+ Nova prova</button>`:`<button class="btn" onclick="modalNovasQuestoes()">+ Adicionar questões</button>`}
     </div>`;
   if(_subProvas==='provas'){
     box.innerHTML=sub+(provas.length?provas.map(p=>{
@@ -1350,6 +1352,58 @@ async function excluirProva(id){
   const vs=vinculosDe(id);
   if(!confirm(`Excluir a prova${vs.length?` (está em ${vs.length} lugar(es) e será desvinculada)`:''}? As questões continuam no banco.`))return;
   try{ await rpc('academy_prova_excluir',{p_id:id}); toast('Prova excluída'); carregarProvasAdm(); }catch(e){ toast('Erro: '+e.message); }
+}
+
+/* ── Importar arquivos .txt (vários de uma vez) ── */
+let _imp=[];
+const assuntoDoArquivo=(n)=>n.replace(/\.txt$/i,'').replace(/^TODAS\s*-\s*/i,'').replace(/^\d+\s*[-.]\s*/,'').trim();
+function modalImportar(){
+  _imp=[];
+  abrirModal(`<h2>Importar questões</h2>
+    <p class="sub">Escolha um ou mais arquivos <b>.txt</b> no formato do banco (pergunta, alternativas, <b>*</b> na certa, linha em branco entre perguntas). O nome do arquivo vira o assunto, e você pode mudar abaixo. Questões que já estão no banco com o mesmo texto e assunto são puladas.</p>
+    <input type="file" id="imp-f" accept=".txt,text/plain" multiple onchange="lerArquivosImp(this.files)">
+    <div id="imp-l" style="margin-top:12px"></div>
+    <label style="display:flex;align-items:center;gap:9px;margin-top:14px;cursor:pointer;font-family:'Hanken Grotesk'"><input type="checkbox" id="imp-p" style="width:auto"> Criar também uma prova com as questões de cada arquivo (nota mínima 70%)</label>
+    <div class="msg" id="imp-m" role="alert"></div>
+    <button class="btn" id="imp-b" style="width:100%;margin-top:16px" onclick="importarArquivos(this)" disabled>Importar</button>
+    <button class="btn ghost" style="width:100%;margin-top:9px" onclick="fecharModal()">Fechar</button>`, true);
+}
+async function lerArquivosImp(files){
+  _imp=[];
+  for(const f of files){ const txt=await f.text(); const qs=parseQuestoes(txt); _imp.push({nome:f.name, assunto:assuntoDoArquivo(f.name), qs, ruins:qs.filter(q=>q.tipo==='multipla'&&q.correta===null).length}); }
+  renderImp();
+}
+function renderImp(){
+  const el=document.getElementById('imp-l'); if(!el) return;
+  const novas=(a,qs)=>qs.filter(q=>!_pa.qs.some(x=>x.enunciado===q.enunciado && (x.assunto||'')===(a||''))).length;
+  el.innerHTML=_imp.map((f,i)=>`<div class="adm-les" style="border:1.5px solid var(--line);border-radius:12px;margin-top:8px;flex-wrap:wrap">
+      <span style="flex:1;min-width:160px"><b>${esc(f.nome)}</b> <span class="yt">${f.qs.length} questões · ${novas(f.assunto,f.qs)} novas${f.ruins?` · <span style="color:var(--danger)">${f.ruins} sem alternativa certa (serão puladas)</span>`:''}</span></span>
+      <input class="selp" aria-label="Assunto" value="${esc(f.assunto)}" oninput="_imp[${i}].assunto=this.value">
+    </div>`).join('');
+  const tot=_imp.reduce((s,f)=>s+f.qs.length,0); const b=document.getElementById('imp-b'); b.disabled=!tot; b.textContent=tot?`Importar ${tot} questões`:'Importar';
+}
+async function importarArquivos(btn){
+  const m=document.getElementById('imp-m'), criarProva=document.getElementById('imp-p').checked;
+  btn.disabled=true; let feitas=0, puladas=0, provas=0; const total=_imp.reduce((s,f)=>s+f.qs.length,0);
+  try{
+    for(const f of _imp){
+      const assunto=f.assunto.trim(), ids=[];
+      for(const q of f.qs){
+        btn.textContent=`Importando ${feitas+puladas+1} de ${total}…`;
+        if(q.tipo==='multipla'&&q.correta===null){ puladas++; continue; }
+        const ja=_pa.qs.find(x=>x.enunciado===q.enunciado && (x.assunto||'')===assunto);
+        if(ja){ ids.push(ja.id); puladas++; continue; }
+        const id=await rpc('academy_questao_salvar',{p_id:null,p_enunciado:q.enunciado,p_tipo:q.tipo,p_opcoes:q.opcoes,p_correta:q.correta,p_assunto:assunto||null});
+        ids.push(id); _pa.qs.push({id,enunciado:q.enunciado,tipo:q.tipo,opcoes:q.opcoes,assunto}); feitas++;
+      }
+      if(criarProva && ids.length){
+        const pid=await rpc('academy_prova_salvar',{p_id:null,p_titulo:assunto||f.nome.replace(/\.txt$/i,''),p_instrucoes:null,p_nota_minima:70});
+        await rpc('academy_prova_definir_questoes',{p_prova:pid,p_questoes:ids}); provas++;
+      }
+    }
+    m.className='msg ok'; m.textContent=`Pronto: ${feitas} questões novas${puladas?`, ${puladas} já existiam ou estavam incompletas`:''}${provas?` e ${provas} prova(s) criada(s)`:''}.`;
+    btn.textContent='Importado'; toast('Importação concluída'); carregarProvasAdm();
+  }catch(e){ m.className='msg err'; m.textContent=`Parou com erro depois de ${feitas} questões: ${e.message}. Pode importar de novo: as que já entraram serão puladas.`; btn.disabled=false; btn.textContent='Tentar de novo'; }
 }
 
 /* Editor de prova: estado local até salvar */
