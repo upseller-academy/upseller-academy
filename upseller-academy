@@ -350,7 +350,7 @@
   <div class="nav-right">
     <button class="iconbtn" id="themebtn" onclick="toggleTema()" aria-label="Alternar tema claro/escuro">🌙</button>
     <button class="btn soft sm" id="loginbtn" onclick="abrirLogin()">Entrar</button>
-    <button class="avatar" id="avatarbtn" style="display:none" onclick="sair()" title="Sair" aria-label="Sair da conta">?</button>
+    <button class="avatar" id="avatarbtn" style="display:none" onclick="abrirConta()" title="Minha conta" aria-label="Minha conta">?</button>
   </div>
 </div></header>
 
@@ -403,32 +403,73 @@
 
 <script>
 /* ═══════════════ CONFIG ═══════════════ */
-// Só a chave PÚBLICA (anon) fica no site — ela é feita para isso. A chave
-// service NÃO é mais usada aqui. Escrita e login passam por funções (RPC)
-// no Supabase, protegidas por RLS. Ver SQL_academy.sql.
-const SB   = 'https://mqmfddozbqdujcbjbuqm.supabase.co';
-const ANON = 'sb_publishable_N9empCAKa-IOpo1iUVO0tA_mHrszSgh';
+// Só a chave PÚBLICA (publishable/anon) fica no site — ela é feita para isso.
+// Login pelo Supabase Auth; as regras de acesso ficam no banco (RLS).
+const SB   = 'https://hqaekkqimvggzaadhfvt.supabase.co';
+const ANON = 'sb_publishable_50XEL6j1zsvQgyuPdgxuwQ_lFLX0otm';
+const SITE = location.origin + location.pathname;   // volta pra cá depois dos links de e-mail
+
+/* ═══════════════ AUTH (Supabase Auth, sem biblioteca) ═══════════════ */
+let S = null;   // {access_token, refresh_token, expires_at}
+try{ S = JSON.parse(localStorage.getItem('academy_auth')||'null'); }catch(e){}
+function salvarSessao(t){
+  S = t ? {access_token:t.access_token, refresh_token:t.refresh_token,
+           expires_at: t.expires_at ? +t.expires_at : Math.floor(Date.now()/1000)+(+t.expires_in||3600)} : null;
+  try{ S ? localStorage.setItem('academy_auth', JSON.stringify(S)) : localStorage.removeItem('academy_auth'); }catch(e){}
+}
+async function authReq(method, path, body, token){
+  const r = await fetch(`${SB}/auth/v1/${path}`, { method,
+    headers:{ apikey:ANON, 'Content-Type':'application/json', ...(token?{Authorization:`Bearer ${token}`}:{}) },
+    body: body?JSON.stringify(body):undefined });
+  const txt = await r.text(); let j={}; try{ j = txt?JSON.parse(txt):{}; }catch(_){}
+  if(!r.ok){ const e=new Error(j.msg||j.error_description||j.message||('HTTP '+r.status)); e.code=j.error_code||j.error; e.status=r.status; throw e; }
+  return j;
+}
+let _refreshing=null;
+async function tokenAtual(){
+  if(!S) return null;
+  if(S.expires_at - 60 > Date.now()/1000) return S.access_token;
+  if(!_refreshing) _refreshing = authReq('POST','token?grant_type=refresh_token',{refresh_token:S.refresh_token})
+    .then(t=>{ salvarSessao(t); return S.access_token; })
+    .catch(()=>{ salvarSessao(null); U=null; try{localStorage.removeItem('academy_sessao')}catch(e){} refreshConta(); return null; })
+    .finally(()=>{ _refreshing=null; });
+  return _refreshing;
+}
 
 /* ═══════════════ API ═══════════════ */
 async function req(method, path, body){
   const ctrl = new AbortController(); const t = setTimeout(()=>ctrl.abort(), 15000);
   try{
+    const tok = (await tokenAtual()) || ANON;
     const r = await fetch(`${SB}/rest/v1/${path}`, { method, signal:ctrl.signal,
-      headers:{ apikey:ANON, Authorization:`Bearer ${ANON}`, 'Content-Type':'application/json' },
+      headers:{ apikey:ANON, Authorization:`Bearer ${tok}`, 'Content-Type':'application/json' },
       body: body?JSON.stringify(body):undefined });
     if(!r.ok){ let msg='HTTP '+r.status; try{ const j=await r.json(); if(j && j.message) msg=j.message; }catch(_){ } throw new Error(msg); }
     const txt = await r.text(); return txt?JSON.parse(txt):[];
   } finally { clearTimeout(t); }
 }
-const sel=(p)=>req('GET', p);                 // leitura pública (anon + RLS select)
+const sel=(p)=>req('GET', p);
 const rpc=(fn,args)=>req('POST', 'rpc/'+fn, args||{});
 const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let _auth=null;  // {email,senha} do gestor — só em memória, nunca no localStorage
 
 /* ═══════════════ SESSÃO / TEMA ═══════════════ */
-let U = null;
-try{ U = JSON.parse(localStorage.getItem('academy_sessao')||'null'); }catch(e){}
-function papelSuper(){ return U && (U.is_super_gestor || U.is_gestor); }
+let U = null;   // perfil do usuário logado (academy_perfis)
+try{ if(S) U = JSON.parse(localStorage.getItem('academy_sessao')||'null'); }catch(e){}
+function papelSuper(){ return !!(U && U.is_gestor); }
+async function carregarPerfil(){
+  const tok = await tokenAtual(); if(!tok){ U=null; return null; }
+  const user = await authReq('GET','user',null,tok);
+  const p = (await sel(`academy_perfis?id=eq.${user.id}&select=*`))[0];
+  if(p && p.ativo===false){ await encerrarSessao(); throw new Error('Seu acesso está desativado. Fale com um gestor.'); }
+  U = {id:user.id, email:user.email, nome:(p&&p.nome)||user.email, apelido:p&&p.apelido, is_gestor:!!(p&&p.is_gestor)};
+  try{ localStorage.setItem('academy_sessao', JSON.stringify(U)); }catch(e){}
+  return U;
+}
+async function encerrarSessao(){
+  const tok = S && S.access_token;
+  salvarSessao(null); U=null; try{ localStorage.removeItem('academy_sessao'); }catch(e){}
+  if(tok){ try{ await authReq('POST','logout',null,tok); }catch(e){} }
+}
 function aplicarTema(t){ document.documentElement.setAttribute('data-theme', t); document.getElementById('themebtn').textContent = t==='dark'?'☀️':'🌙'; try{ localStorage.setItem('academy_tema', t); }catch(e){} }
 function toggleTema(){ aplicarTema(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'); if(document.getElementById('view-catalogo').classList.contains('on')) renderMission(); }
 (function initTema(){ let t; try{ t = localStorage.getItem('academy_tema'); }catch(e){} if(!t) t = matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'; aplicarTema(t); })();
@@ -473,7 +514,7 @@ let _cursos=[], _catAtual='Todos', _ehDemo=false, _prog={};
 
 async function carregarProgresso(){
   _prog={}; if(!U) return;
-  try{ const r=await sel(`academy_progresso?colaborador_id=eq.${U.id}&concluida=eq.true&select=aula_id`); r.forEach(x=>_prog[x.aula_id]=true); }catch(e){}
+  try{ const r=await sel(`academy_progresso?usuario_id=eq.${U.id}&concluida=eq.true&select=aula_id`); r.forEach(x=>_prog[x.aula_id]=true); }catch(e){}
 }
 async function carregarCatalogo(){
   const grid=document.getElementById('grid');
@@ -654,18 +695,20 @@ function renderPlayer(){
 }
 function trocarAula(id){ _aulaAtual=_aulas.find(a=>a.id===id)||_aulaAtual; renderPlayer(); window.scrollTo({top:0,behavior:'smooth'}); }
 function proxima(){ const i=_aulas.findIndex(a=>a.id===_aulaAtual.id); if(i<_aulas.length-1){ _aulaAtual=_aulas[i+1]; renderPlayer(); window.scrollTo({top:0,behavior:'smooth'}); } }
-async function concluir(id){ _prog[id]=true; renderPlayer(); try{ await rpc('academy_progresso_set',{p_colab:U.id,p_aula:id,p_concluir:true}); toast('Aula concluída! 🎉'); }catch(e){} }
-async function desmarcar(id){ delete _prog[id]; renderPlayer(); try{ await rpc('academy_progresso_set',{p_colab:U.id,p_aula:id,p_concluir:false}); }catch(e){} }
+async function concluir(id){ _prog[id]=true; renderPlayer(); try{ await rpc('academy_progresso_set',{p_aula:id,p_concluir:true}); toast('Aula concluída! 🎉'); }catch(e){ delete _prog[id]; renderPlayer(); toast('Não foi possível salvar: '+e.message); } }
+async function desmarcar(id){ delete _prog[id]; renderPlayer(); try{ await rpc('academy_progresso_set',{p_aula:id,p_concluir:false}); }catch(e){ _prog[id]=true; renderPlayer(); toast('Não foi possível salvar: '+e.message); } }
 
 /* ═══════════════ LOGIN ═══════════════ */
+const AVISO_CSS='display:block;background:var(--brand-soft);border-color:var(--brand-ring);color:var(--brand-strong)';
 function abrirLogin(aviso){
-  abrirModal(`<h2>Entrar na Academy</h2><p class="sub">Use o mesmo e-mail e senha da Rotação Upseller.</p>
-    ${aviso?`<div class="msg ok" style="display:block;background:var(--brand-soft);border-color:var(--brand-ring);color:var(--brand-strong)">${esc(aviso)}</div>`:''}
+  abrirModal(`<h2>Entrar na Academy</h2><p class="sub">Use o e-mail em que você recebeu o convite da Academy.</p>
+    ${aviso?`<div class="msg ok" style="${AVISO_CSS}">${esc(aviso)}</div>`:''}
     <form onsubmit="fazerLogin(event)">
       <label for="lg-email">E-mail</label><input id="lg-email" type="email" autocomplete="username" required>
       <label for="lg-senha">Senha</label><input id="lg-senha" type="password" autocomplete="current-password" required>
       <div class="msg" id="lg-msg" role="alert"></div>
       <button class="btn" type="submit" style="width:100%;margin-top:18px">Entrar</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="esqueciSenha()">Esqueci minha senha</button>
       <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Cancelar</button>
     </form>`);
 }
@@ -674,39 +717,80 @@ async function fazerLogin(e){
   const email=document.getElementById('lg-email').value.trim().toLowerCase(), senha=document.getElementById('lg-senha').value;
   const msg=document.getElementById('lg-msg'), btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Entrando…';
   try{
-    const r=await rpc('academy_login',{p_email:email,p_senha:senha});
-    const c=r[0];
-    if(!c){ msg.className='msg err'; msg.textContent='E-mail ou senha incorretos.'; btn.disabled=false; btn.textContent='Entrar'; return; }
-    U={id:c.id,nome:c.nome,apelido:c.apelido,email:c.email,is_gestor:c.is_gestor,is_super_gestor:c.is_super_gestor};
-    _auth={email:c.email,senha:senha};   // guardado só em memória, para o gestor cadastrar sem reautenticar
-    try{ localStorage.setItem('academy_sessao', JSON.stringify(U)); }catch(e){}
+    salvarSessao(await authReq('POST','token?grant_type=password',{email,password:senha}));
+    await carregarPerfil();
     refreshConta(); fecharModal(); toast('Bem-vindo(a), '+(U.apelido||U.nome)+'!'); carregarCatalogo();
-  }catch(err){ msg.className='msg err'; msg.textContent='Erro ao entrar: '+err.message; btn.disabled=false; btn.textContent='Entrar'; }
+  }catch(err){
+    msg.className='msg err';
+    msg.textContent = (err.code==='invalid_credentials'||err.status===400) ? 'E-mail ou senha incorretos.' : ('Erro ao entrar: '+err.message);
+    btn.disabled=false; btn.textContent='Entrar';
+  }
 }
-function sair(){ if(!confirm('Sair da conta?'))return; U=null; _auth=null; try{localStorage.removeItem('academy_sessao')}catch(e){} refreshConta(); ir('catalogo'); }
-
-/* ═══════════════ ADMIN ═══════════════ */
-function pedirSenhaAdmin(){
-  abrirModal(`<h2>Confirme sua senha</h2><p class="sub">Por segurança, confirme a senha de <b>${esc(U.apelido||U.nome)}</b> para gerenciar cursos nesta sessão.</p>
-    <form onsubmit="confirmarSenhaAdmin(event)">
-      <label for="ag-s">Senha</label><input id="ag-s" type="password" autocomplete="current-password" required>
-      <div class="msg" id="ag-m" role="alert"></div>
-      <button class="btn" type="submit" style="width:100%;margin-top:16px">Confirmar</button>
-      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal();ir('catalogo')">Cancelar</button>
+function esqueciSenha(){
+  const em=(document.getElementById('lg-email')||{}).value||'';
+  abrirModal(`<h2>Recuperar senha</h2><p class="sub">Enviamos um link para você criar uma senha nova.</p>
+    <form onsubmit="enviarRecuperacao(event)">
+      <label for="rc-email">E-mail</label><input id="rc-email" type="email" autocomplete="username" value="${esc(em)}" required>
+      <div class="msg" id="rc-msg" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:18px">Enviar link</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="abrirLogin()">Voltar</button>
     </form>`);
 }
-async function confirmarSenhaAdmin(e){
-  e.preventDefault(); const s=val('ag-s'); const m=document.getElementById('ag-m');
-  const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Verificando…';
+async function enviarRecuperacao(e){
+  e.preventDefault(); const m=document.getElementById('rc-msg'), btn=e.target.querySelector('button[type=submit]');
+  btn.disabled=true; btn.textContent='Enviando…';
   try{
-    const r=await rpc('academy_login',{p_email:U.email,p_senha:s});
-    if(!r[0] || !(r[0].is_super_gestor||r[0].is_gestor)){ m.className='msg err'; m.textContent='Senha incorreta.'; btn.disabled=false; btn.textContent='Confirmar'; return; }
-    _auth={email:U.email,senha:s}; fecharModal(); carregarAdmin();
-  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Confirmar'; }
+    await authReq('POST','recover?redirect_to='+encodeURIComponent(SITE),{email:val('rc-email').trim().toLowerCase()});
+    m.className='msg ok'; m.style.cssText=AVISO_CSS; m.textContent='Se esse e-mail tiver acesso, o link chega em alguns minutos. Confira também o spam.';
+    btn.textContent='Enviado';
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Enviar link'; }
 }
+/* Definir senha: usado no 1º acesso (convite), na recuperação e em "Trocar senha" */
+function abrirDefinirSenha(titulo, sub){
+  abrirModal(`<h2>${esc(titulo)}</h2><p class="sub">${esc(sub)}</p>
+    <form onsubmit="salvarSenha(event)">
+      <label for="ns-1">Nova senha</label><input id="ns-1" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="ns-2">Repita a senha</label><input id="ns-2" type="password" autocomplete="new-password" minlength="8" required>
+      <div class="msg" id="ns-m" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:18px">Salvar senha</button>
+    </form>`);
+}
+async function salvarSenha(e){
+  e.preventDefault(); const a=val('ns-1'), b=val('ns-2'), m=document.getElementById('ns-m'), btn=e.target.querySelector('button[type=submit]');
+  if(a!==b){ m.className='msg err'; m.textContent='As senhas não são iguais.'; return; }
+  btn.disabled=true; btn.textContent='Salvando…';
+  try{
+    await authReq('PUT','user',{password:a}, await tokenAtual());
+    fecharModal(); toast('Senha salva!');
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar senha'; }
+}
+function abrirConta(){
+  abrirModal(`<h2>${esc(U.apelido||U.nome)}</h2><p class="sub">${esc(U.email)}${U.is_gestor?' · gestor':''}</p>
+    <button class="btn soft" type="button" style="width:100%;margin-top:6px" onclick="abrirDefinirSenha('Trocar senha','Escolha uma senha nova com pelo menos 8 caracteres.')">Trocar senha</button>
+    <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="sair()">Sair da conta</button>
+    <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Fechar</button>`);
+}
+async function sair(){ fecharModal(); await encerrarSessao(); refreshConta(); ir('catalogo'); toast('Você saiu da conta.'); }
+
+/* Volta de link de e-mail (convite / recuperação): tokens vêm no #hash da URL */
+async function tratarRetornoEmail(){
+  const h=location.hash.replace(/^#/,''); if(!h || !/access_token=|error=/.test(h)) return;
+  const q=new URLSearchParams(h); history.replaceState(null,'',SITE);
+  if(q.get('error')){
+    abrirLogin(q.get('error_code')==='otp_expired' ? 'Esse link expirou ou já foi usado. Peça um convite novo ou use "Esqueci minha senha".' : ('Não foi possível usar o link: '+(q.get('error_description')||q.get('error'))));
+    return;
+  }
+  salvarSessao({access_token:q.get('access_token'), refresh_token:q.get('refresh_token'), expires_at:q.get('expires_at'), expires_in:q.get('expires_in')});
+  try{ await carregarPerfil(); }catch(e){ refreshConta(); abrirLogin(e.message); return; }
+  refreshConta(); carregarCatalogo();
+  const tipo=q.get('type');
+  if(tipo==='invite' || tipo==='signup') abrirDefinirSenha('Bem-vindo(a) à Academy!','Crie sua senha para os próximos acessos (mínimo 8 caracteres).');
+  else if(tipo==='recovery') abrirDefinirSenha('Criar senha nova','Escolha uma senha nova (mínimo 8 caracteres).');
+}
+
+/* ═══════════════ ADMIN ═══════════════ */
 async function carregarAdmin(){
   if(!papelSuper()){ ir('catalogo'); abrirLogin('Faça login como gestor para gerenciar cursos.'); return; }
-  if(!_auth){ pedirSenhaAdmin(); return; }
   const box=document.getElementById('admin-list');
   box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
   try{
@@ -726,7 +810,7 @@ async function carregarAdmin(){
   }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar</h3><p>${esc(e.message)}</p><button class="btn" onclick="carregarAdmin()">Tentar de novo</button></div>`; }
 }
 const CORES=['blue','navy','cyan','violet','teal','amber'];
-const adm=()=>({p_email:_auth.email,p_senha:_auth.senha});   // credenciais do gestor p/ as RPCs
+const adm=()=>({});   // a identidade do gestor vai no token do Supabase Auth
 async function modalCurso(id){
   let c={titulo:'',descricao:'',categoria:'',nivel:'Básico',emoji:'🎓',cor:'blue',publicado:true,ordem:0};
   if(id){ try{ c=(await sel(`academy_cursos?id=eq.${id}&select=*&limit=1`))[0]||c; }catch(e){} }
@@ -813,7 +897,11 @@ const val=(id)=>document.getElementById(id).value;
 
 /* ═══════════════ BOOT ═══════════════ */
 refreshConta();
-carregarCatalogo();
+(async()=>{
+  if(/access_token=|error=/.test(location.hash)){ await tratarRetornoEmail(); if(U) return; }
+  else if(S){ try{ await carregarPerfil(); }catch(e){ if(!U) toast(e.message); } refreshConta(); }
+  carregarCatalogo();
+})();
 </script>
 </body>
 </html>
