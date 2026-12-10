@@ -477,17 +477,19 @@
   <section id="view-admin" class="view">
     <div class="wrap sec">
       <div class="sec-head" style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
-        <div><h2>Gerenciar</h2><p class="sub">Cursos, módulos, aulas, provas e o andamento de cada colaborador.</p></div>
+        <div><h2 id="adm-tit">Gerenciar</h2><p class="sub" id="adm-sub">Cursos, módulos, aulas, provas, usuários e o andamento de cada colaborador.</p></div>
         <button class="btn" id="adm-novo" onclick="modalCurso()">+ Novo curso</button>
       </div>
       <div class="adm-tabs" role="tablist">
         <button class="chip on" id="tab-cursos" role="tab" onclick="abaAdmin('cursos')">Cursos</button>
         <button class="chip" id="tab-provas" role="tab" onclick="abaAdmin('provas')">Provas</button>
         <button class="chip" id="tab-res" role="tab" onclick="abaAdmin('res')">Resultados</button>
+        <button class="chip" id="tab-usr" role="tab" onclick="abaAdmin('usr')">Usuários</button>
       </div>
       <div id="admin-list" aria-live="polite"></div>
       <div id="admin-provas" aria-live="polite" style="display:none"></div>
       <div id="admin-res" aria-live="polite" style="display:none"></div>
+      <div id="admin-usr" aria-live="polite" style="display:none"></div>
     </div>
   </section>
 </main>
@@ -557,12 +559,14 @@ const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;
 let U = null;   // perfil do usuário logado (academy_perfis)
 try{ if(S) U = JSON.parse(localStorage.getItem('academy_sessao')||'null'); }catch(e){}
 function papelSuper(){ return !!(U && U.is_gestor); }
+function papelLider(){ return !!(U && U.papel==='lider'); }
+const PAPEIS={gestor:'Gestor',lider:'Líder',aluno:'Aluno'};
 async function carregarPerfil(){
   const tok = await tokenAtual(); if(!tok){ U=null; return null; }
   const user = await authReq('GET','user',null,tok);
   const p = (await sel(`academy_perfis?id=eq.${user.id}&select=*`))[0];
   if(p && p.ativo===false){ await encerrarSessao(); throw new Error('Seu acesso está desativado. Fale com um gestor.'); }
-  U = {id:user.id, email:user.email, nome:(p&&p.nome)||user.email, apelido:p&&p.apelido, is_gestor:!!(p&&p.is_gestor)};
+  U = {id:user.id, email:user.email, nome:(p&&p.nome)||user.email, apelido:p&&p.apelido, is_gestor:!!(p&&p.is_gestor), papel:(p&&p.papel)||((p&&p.is_gestor)?'gestor':'aluno'), equipe_id:p&&p.equipe_id};
   try{ localStorage.setItem('academy_sessao', JSON.stringify(U)); }catch(e){}
   return U;
 }
@@ -579,7 +583,9 @@ function refreshConta(){
   document.getElementById('loginbtn').style.display = logged?'none':'';
   const av=document.getElementById('avatarbtn'); av.style.display=logged?'flex':'none';
   if(logged) av.textContent=(U.apelido||U.nome||'?').trim().slice(0,2).toUpperCase();
-  document.getElementById('nav-admin').style.display = papelSuper()?'':'none';
+  const na=document.getElementById('nav-admin');
+  na.style.display = (papelSuper()||papelLider())?'':'none';
+  na.textContent = papelLider()?'Minha equipe':'Gerenciar';
 }
 
 /* ═══════════════ TOAST / MODAL ═══════════════ */
@@ -1126,7 +1132,7 @@ async function salvarSenha(e){
   }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar senha'; }
 }
 function abrirConta(){
-  abrirModal(`<h2>${esc(U.apelido||U.nome)}</h2><p class="sub">${esc(U.email)}${U.is_gestor?' · gestor':''}</p>
+  abrirModal(`<h2>${esc(U.apelido||U.nome)}</h2><p class="sub">${esc(U.email)} · ${esc((PAPEIS[U.papel]||'Aluno').toLowerCase())}</p>
     <button class="btn soft" type="button" style="width:100%;margin-top:6px" onclick="abrirDefinirSenha('Trocar senha','Escolha uma senha nova com pelo menos 8 caracteres.')">Trocar senha</button>
     <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="sair()">Sair da conta</button>
     <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Fechar</button>`);
@@ -1152,11 +1158,16 @@ async function tratarRetornoEmail(){
 /* ═══════════════ ADMIN ═══════════════ */
 let _abaAdm='cursos';
 function abaAdmin(a){
+  const lider=!papelSuper();
+  if(lider) a='res';
   _abaAdm=a;
-  [['cursos','tab-cursos','admin-list'],['provas','tab-provas','admin-provas'],['res','tab-res','admin-res']].forEach(([k,t,b])=>{
+  [['cursos','tab-cursos','admin-list'],['provas','tab-provas','admin-provas'],['res','tab-res','admin-res'],['usr','tab-usr','admin-usr']].forEach(([k,t,b])=>{
     document.getElementById(t).classList.toggle('on',a===k); document.getElementById(b).style.display=a===k?'':'none'; });
+  document.querySelector('.adm-tabs').style.display=lider?'none':'';
+  document.getElementById('adm-tit').textContent=lider?'Minha equipe':'Gerenciar';
+  document.getElementById('adm-sub').textContent=lider?'Andamento, notas e certificados dos alunos da sua equipe.':'Cursos, módulos, aulas, provas, usuários e o andamento de cada colaborador.';
   document.getElementById('adm-novo').style.display=a==='cursos'?'':'none';
-  if(a==='res') carregarResultados(); else if(a==='provas') carregarProvasAdm(); else carregarAdmin();
+  if(a==='res') carregarResultados(); else if(a==='usr') carregarUsuarios(); else if(a==='provas') carregarProvasAdm(); else carregarAdmin();
 }
 const dragH=()=>`<button type="button" class="drag" title="Arraste para mudar a ordem" aria-label="Arrastar para mudar a ordem (ou use as setas ↑ ↓ do teclado)">⠿</button>`;
 /* Arrastar e soltar (mouse, toque e teclado). Itens: filhos diretos com [data-sort][data-id]. */
@@ -1193,7 +1204,8 @@ async function salvarOrdem(tipo,ids,depois){
 }
 let _admCursos=[];
 async function carregarAdmin(){
-  if(!papelSuper()){ ir('catalogo'); abrirLogin('Faça login como gestor para gerenciar cursos.'); return; }
+  if(papelLider()){ abaAdmin('res'); return; }
+  if(!papelSuper()){ ir('catalogo'); abrirLogin('Faça login como gestor ou líder para acessar esta área.'); return; }
   if(_abaAdm!=='cursos'){ abaAdmin(_abaAdm); return; }
   const box=document.getElementById('admin-list');
   box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
@@ -1620,7 +1632,133 @@ async function peDesvincular(tipo,id){
   catch(e){ toast('Erro: '+e.message); }
 }
 
-/* ── Resultados (gestor) ── */
+/* ── Usuários e equipes (gestor) ── */
+let _usr=null;
+async function funcUsuarios(corpo){   // Edge Function: cria login / troca senha (a chave secreta fica no Supabase)
+  const tok=await tokenAtual();
+  let r; try{ r=await fetch(`${SB}/functions/v1/academy-usuarios`,{method:'POST',headers:{apikey:ANON,Authorization:`Bearer ${tok}`,'Content-Type':'application/json'},body:JSON.stringify(corpo)}); }
+  catch(e){ throw new Error('Não consegui falar com a função "academy-usuarios". Ela já foi criada no Supabase?'); }
+  let j={}; try{ j=await r.json(); }catch(_){}
+  if(r.status===404) throw new Error('A função "academy-usuarios" ainda não foi criada no Supabase.');
+  if(!r.ok) throw new Error(j.message||('HTTP '+r.status));
+  return j;
+}
+async function carregarUsuarios(){
+  const box=document.getElementById('admin-usr');
+  box.innerHTML=`<div class="skeleton" style="height:80px;margin-bottom:12px"></div><div class="skeleton" style="height:80px"></div>`;
+  try{
+    const [perfis,equipes]=await Promise.all([
+      selTudo('academy_perfis?select=id,nome,apelido,email,papel,equipe_id,ativo&order=nome.asc'),
+      sel('academy_equipes?select=id,nome,lider_id&order=nome.asc')]);
+    _usr={perfis,equipes};
+    box.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <input id="usr-q" placeholder="Buscar por nome ou e-mail" oninput="renderUsuarios()" style="flex:2;min-width:200px">
+        <select id="usr-pap" onchange="renderUsuarios()" style="flex:1;min-width:130px" aria-label="Filtrar por papel"><option value="">Todos os papéis</option><option value="gestor">Gestores</option><option value="lider">Líderes</option><option value="aluno">Alunos</option></select>
+        <button class="btn" onclick="modalUsuario()">+ Novo usuário</button>
+        <button class="btn ghost" onclick="modalEquipes()">Equipes</button>
+      </div><div id="usr-list"></div>`;
+    renderUsuarios();
+  }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar usuários</h3><p>${esc(e.message)}</p><p class="sub">Se o erro fala de "papel" ou "academy_equipes", rode o SQL_academy.sql novo no Supabase.</p><button class="btn" onclick="carregarUsuarios()">Tentar de novo</button></div>`; }
+}
+function renderUsuarios(){
+  const {perfis,equipes}=_usr, q=(val('usr-q')||'').toLowerCase(), fp=val('usr-pap');
+  const nomeEq=id=>{ const e=equipes.find(x=>x.id===id); return e?e.nome:''; };
+  const lista=perfis.filter(p=>(!q||(p.nome||'').toLowerCase().includes(q)||(p.email||'').toLowerCase().includes(q)) && (!fp||p.papel===fp));
+  const el=document.getElementById('usr-list');
+  if(!lista.length){ el.innerHTML=`<div class="state"><div class="ic">👥</div><h3>Ninguém por aqui</h3><p>Use "+ Novo usuário" para cadastrar.</p></div>`; return; }
+  el.innerHTML=lista.map(p=>{
+    const lidera=equipes.filter(e=>e.lider_id===p.id).map(e=>e.nome);
+    return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>
+      <span class="tag">${esc((PAPEIS[p.papel]||'Aluno').toLowerCase())}</span>
+      ${p.equipe_id?`<span class="pill">${esc(nomeEq(p.equipe_id))}</span>`:''}
+      ${lidera.length?`<span class="pill ok">lidera: ${esc(lidera.join(', '))}</span>`:''}
+      ${p.ativo===false?'<span class="pill no">inativo</span>':''}
+      <button class="btn ghost sm" style="margin-inline-start:auto" onclick="modalUsuario('${p.id}')">Editar</button></h3></div>`;
+  }).join('');
+}
+function optEquipes(sel){ return `<option value="">Sem equipe</option>`+_usr.equipes.map(e=>`<option value="${e.id}" ${sel===e.id?'selected':''}>${esc(e.nome)}</option>`).join(''); }
+function modalUsuario(id){
+  const p=id?_usr.perfis.find(x=>x.id===id):{nome:'',email:'',papel:'aluno',equipe_id:null,ativo:true};
+  const eu=id===U.id;
+  abrirModal(`<h2>${id?'Editar usuário':'Novo usuário'}</h2>${id?`<p class="sub">${esc(p.email)}</p>`:''}
+    <form onsubmit="salvarUsuario(event,'${id||''}')">
+      <label for="us-nome">Nome</label><input id="us-nome" value="${esc(p.nome||'')}" ${id?'':'required'}>
+      ${id?'':`<label for="us-email">E-mail</label><input id="us-email" type="email" required autocomplete="off">
+      <label for="us-senha">Senha provisória</label><input id="us-senha" minlength="8" required autocomplete="new-password" placeholder="mínimo 8 caracteres">`}
+      <div class="row">
+        <div><label for="us-papel">Papel</label><select id="us-papel" ${eu?'disabled':''}>${['aluno','lider','gestor'].map(k=>`<option value="${k}" ${p.papel===k?'selected':''}>${PAPEIS[k]}</option>`).join('')}</select></div>
+        <div><label for="us-eq">Equipe</label><select id="us-eq">${optEquipes(p.equipe_id)}</select></div>
+      </div>
+      <p class="sub" style="margin-top:8px;font-size:13px">Gestor administra tudo. Líder vê o andamento das equipes que lidera. Aluno faz cursos e provas.</p>
+      ${id&&!eu?`<label style="display:flex;align-items:center;gap:9px;margin-top:12px;cursor:pointer;font-family:'Hanken Grotesk';text-transform:none"><input type="checkbox" id="us-ativo" ${p.ativo!==false?'checked':''} style="width:auto"> Acesso ativo</label>`:''}
+      <div id="us-m" class="msg" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">${id?'Salvar':'Criar usuário'}</button>
+      ${id?`<button class="btn soft" type="button" style="width:100%;margin-top:9px" onclick="modalSenhaUsuario('${id}')">Definir nova senha</button>`:''}
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="fecharModal()">Cancelar</button>
+    </form>`);
+}
+async function salvarUsuario(e,id){
+  e.preventDefault(); const m=document.getElementById('us-m'), btn=e.target.querySelector('button[type=submit]');
+  const papel=val('us-papel'), equipe=val('us-eq')||null;
+  btn.disabled=true; btn.textContent='Salvando…';
+  try{
+    if(id){
+      const at=document.getElementById('us-ativo');
+      await rpc('academy_usuario_atualizar',{p_id:id,p_nome:val('us-nome'),p_papel:papel,p_equipe:equipe,p_ativo:at?at.checked:true});
+      toast('Usuário salvo');
+    }else{
+      await funcUsuarios({acao:'criar',nome:val('us-nome'),email:val('us-email'),senha:val('us-senha'),papel,equipe_id:equipe});
+      toast('Usuário criado. Passe o e-mail e a senha provisória para a pessoa.');
+    }
+    fecharModal(); carregarUsuarios();
+  }catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent=id?'Salvar':'Criar usuário'; }
+}
+function modalSenhaUsuario(id){
+  const p=_usr.perfis.find(x=>x.id===id);
+  abrirModal(`<h2>Nova senha</h2><p class="sub">${esc(p.nome||p.email)} · ${esc(p.email)}</p>
+    <form onsubmit="salvarSenhaUsuario(event,'${id}')">
+      <label for="us-ns">Senha nova</label><input id="us-ns" minlength="8" required autocomplete="new-password">
+      <div id="us-nm" class="msg" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;margin-top:14px">Salvar senha</button>
+      <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="modalUsuario('${id}')">Voltar</button>
+    </form>`);
+}
+async function salvarSenhaUsuario(e,id){
+  e.preventDefault(); const m=document.getElementById('us-nm'), btn=e.target.querySelector('button[type=submit]');
+  btn.disabled=true; btn.textContent='Salvando…';
+  try{ await funcUsuarios({acao:'senha',id,senha:val('us-ns')}); fecharModal(); toast('Senha alterada'); }
+  catch(err){ m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar senha'; }
+}
+function modalEquipes(){
+  const {equipes,perfis}=_usr;
+  const lideres=perfis.filter(p=>p.papel==='lider'||p.papel==='gestor');
+  const optL=(sel)=>`<option value="">Sem líder</option>`+lideres.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.nome||p.email)}${p.papel==='gestor'?' (gestor)':''}</option>`).join('');
+  abrirModal(`<h2>Equipes</h2><p class="sub">Cada equipe tem um líder, que acompanha o andamento dos alunos dela. Para aparecer como líder, a pessoa precisa ter o papel Líder.</p>
+    ${equipes.map(e=>{ const n=perfis.filter(p=>p.equipe_id===e.id).length;
+      return `<form class="q" onsubmit="salvarEquipe(event,'${e.id}')" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:140px"><label for="eq-n-${e.id}">Nome · ${n} pessoa(s)</label><input id="eq-n-${e.id}" value="${esc(e.nome)}" required></div>
+        <div style="flex:1;min-width:140px"><label for="eq-l-${e.id}">Líder</label><select id="eq-l-${e.id}">${optL(e.lider_id)}</select></div>
+        <button class="btn sm" type="submit">Salvar</button>
+        <button class="btn danger sm" type="button" onclick="excluirEquipe('${e.id}','${esc(e.nome)}')" aria-label="Excluir ${esc(e.nome)}">🗑</button></form>`; }).join('')}
+    <form class="q" onsubmit="salvarEquipe(event,'')" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:140px"><label for="eq-n-">Nova equipe</label><input id="eq-n-" placeholder="Ex.: Atendimento N1" required></div>
+      <div style="flex:1;min-width:140px"><label for="eq-l-">Líder</label><select id="eq-l-">${optL(null)}</select></div>
+      <button class="btn sm" type="submit">+ Criar</button></form>
+    <button class="btn ghost" style="width:100%;margin-top:16px" onclick="fecharModal()">Fechar</button>`, true);
+}
+async function salvarEquipe(e,id){
+  e.preventDefault();
+  try{ await rpc('academy_equipe_salvar',{p_id:id||null,p_nome:val('eq-n-'+id),p_lider:val('eq-l-'+id)||null}); toast('Equipe salva');
+    await carregarUsuarios(); modalEquipes(); }
+  catch(err){ toast('Erro: '+err.message); }
+}
+async function excluirEquipe(id,nome){
+  if(!confirm(`Excluir a equipe "${nome}"? As pessoas dela ficam sem equipe.`)) return;
+  try{ await rpc('academy_equipe_excluir',{p_id:id}); toast('Equipe excluída'); await carregarUsuarios(); modalEquipes(); }
+  catch(err){ toast('Erro: '+err.message); }
+}
+
+/* ── Resultados (gestor vê todos; líder vê a própria equipe) ── */
 async function selTudo(path){   // o Supabase devolve no máx. 1000 linhas por vez
   let out=[], off=0;
   for(;;){ const r=await sel(`${path}&limit=1000&offset=${off}`); out=out.concat(r); if(r.length<1000) break; off+=1000; }
@@ -1631,23 +1769,31 @@ async function carregarResultados(){
   const box=document.getElementById('admin-res');
   box.innerHTML=`<div class="skeleton" style="height:120px;margin-bottom:12px"></div><div class="skeleton" style="height:120px"></div>`;
   try{
-    const [perfis,cursos,,prog,tent,certs]=await Promise.all([
-      selTudo('academy_perfis?select=id,nome,apelido,email,is_gestor,ativo&order=nome.asc'),
+    const [perfisTodos,equipes,cursos,,prog,tent,certs]=await Promise.all([
+      selTudo('academy_perfis?select=id,nome,apelido,email,is_gestor,papel,equipe_id,ativo&order=nome.asc'),
+      sel('academy_equipes?select=id,nome,lider_id&order=nome.asc').catch(()=>[]),
       sel('academy_cursos?select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,ordem,prova_id))&order=ordem.asc'),
       carregarProvasMap(),
       selTudo('academy_progresso?concluida=eq.true&select=usuario_id,aula_id&order=id.asc'),
       selTudo('academy_tentativas?select=id,usuario_id,prova_id,nota,aprovado,respostas,created_at&order=created_at.desc'),
       selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em&order=id.asc')]);
-    _res={perfis,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs};
-    box.innerHTML=`<input id="res-q" placeholder="Buscar colaborador por nome ou e-mail" oninput="renderResultados()" style="margin-bottom:14px"><div id="res-list"></div>`;
+    const perfis=papelLider()?perfisTodos.filter(p=>p.id!==U.id):perfisTodos;   // líder: só a equipe (o banco já filtra)
+    const minhas=papelLider()?equipes.filter(e=>e.lider_id===U.id):equipes;
+    _res={perfis,equipes,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs};
+    box.innerHTML=`<div class="row" style="margin-bottom:14px;gap:10px;display:flex;flex-wrap:wrap">
+      <input id="res-q" placeholder="Buscar colaborador por nome ou e-mail" oninput="renderResultados()" style="flex:2;min-width:220px">
+      ${minhas.length>1||!papelLider()?`<select id="res-eq" onchange="renderResultados()" style="flex:1;min-width:160px" aria-label="Filtrar por equipe"><option value="">Todas as equipes</option>${minhas.map(e=>`<option value="${e.id}">${esc(e.nome)}</option>`).join('')}${papelLider()?'':'<option value="-">Sem equipe</option>'}</select>`:''}
+    </div><div id="res-list"></div>`;
     renderResultados();
   }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar resultados</h3><p>${esc(e.message)}</p><button class="btn" onclick="carregarResultados()">Tentar de novo</button></div>`; }
 }
 function renderResultados(){
-  const {perfis,cursos,prog,tent,certs}=_res, q=(val('res-q')||'').toLowerCase();
-  const lista=perfis.filter(p=>!q || (p.nome||'').toLowerCase().includes(q) || (p.email||'').toLowerCase().includes(q));
+  const {perfis,equipes,cursos,prog,tent,certs}=_res, q=(val('res-q')||'').toLowerCase();
+  const fe=document.getElementById('res-eq')?val('res-eq'):'';
+  const lista=perfis.filter(p=>(!q || (p.nome||'').toLowerCase().includes(q) || (p.email||'').toLowerCase().includes(q))
+    && (!fe || (fe==='-'?!p.equipe_id:p.equipe_id===fe)));
   const el=document.getElementById('res-list');
-  if(!lista.length){ el.innerHTML=`<div class="state"><div class="ic">👥</div><h3>Nenhum colaborador encontrado</h3><p>Cadastre pessoas em Authentication → Users no Supabase.</p></div>`; return; }
+  if(!lista.length){ el.innerHTML=`<div class="state"><div class="ic">👥</div><h3>Nenhum colaborador encontrado</h3><p>${papelLider()?'Ainda não há alunos na sua equipe. Peça a um gestor para incluí-los.':'Cadastre pessoas em Gerenciar → Usuários.'}</p></div>`; return; }
   el.innerHTML=lista.map(p=>{
     const pr=new Set(prog.filter(x=>x.usuario_id===p.id).map(x=>x.aula_id));
     const tp=tent.filter(x=>x.usuario_id===p.id);
@@ -1665,7 +1811,7 @@ function renderResultados(){
           const best=Math.max(...ts.map(t=>t.nota)); const ok=ts.some(t=>t.aprovado);
           return `<span class="pill ${ok?'ok':'no'}" title="${ts.length} tentativa(s)">${esc(pv.titulo)}: ${pv.nota_minima>0?best+'%':'respondido'} · ${ts.length}x</span>`; }).join('')}</span></div>`;
     }).join('');
-    return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>${p.is_gestor?'<span class="tag">gestor</span>':''}${p.ativo===false?'<span class="pill no">inativo</span>':''}
+    return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>${p.papel&&p.papel!=='aluno'?`<span class="tag">${esc(PAPEIS[p.papel].toLowerCase())}</span>`:''}${(()=>{ const e=equipes.find(x=>x.id===p.equipe_id); return e?`<span class="pill">${esc(e.nome)}</span>`:''; })()}${p.ativo===false?'<span class="pill no">inativo</span>':''}
         ${tp.length?`<button class="btn ghost sm" style="margin-inline-start:auto" onclick="verRespostas('${p.id}')">Ver respostas</button>`:''}</h3>
       ${linhas || `<div class="res-row" style="color:var(--ink-3)"><span>Ainda não começou nenhum curso.</span></div>`}</div>`;
   }).join('');
