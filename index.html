@@ -511,6 +511,33 @@
   .passos{margin-top:18px;border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--paper)}
   .passos h3{font-size:14px;font-weight:800;font-family:'Archivo';margin-bottom:8px}
   .passos div{white-space:pre-wrap;color:var(--ink-2);font-size:15px;line-height:1.6}
+  /* FAQ da aula (v8) */
+  .faq{margin-top:18px;border:1.5px solid var(--line);border-radius:var(--r);padding:14px 18px 8px;background:var(--paper)}
+  .faq-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .faq-h h3{font-size:14px;font-weight:800;font-family:'Archivo'}
+  .faq-h span{font-size:12px;color:var(--ink-3);font-weight:700;font-family:'Archivo'}
+  .fq{border-top:1px solid var(--line)}
+  .fq summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:flex-start;padding:11px 0;font-weight:700;font-size:14.5px;color:var(--ink)}
+  .fq summary::-webkit-details-marker{display:none}
+  .fq summary::before{content:'+';flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--paper-2);color:var(--ink-2);font-family:'Archivo';font-weight:800;font-size:14px;line-height:1}
+  .fq[open] summary::before{content:'–'}
+  .fq summary .fq-t{flex:1}
+  .fq .fq-ok{display:none;color:var(--success);font-size:12px;font-family:'Archivo';font-weight:800;white-space:nowrap}
+  .fq.lido .fq-ok{display:inline}
+  .fq-r{white-space:pre-wrap;color:var(--ink-2);font-size:15px;line-height:1.6;padding:0 0 12px 30px}
+  .faq.leitura{border:0;background:none;padding:0}
+  .faq.leitura .fq-l{border-top:1px solid var(--line);padding:16px 0}
+  .faq.leitura .fq-l h3{font-size:16px;font-weight:800;font-family:'Archivo';display:flex;gap:10px;justify-content:space-between}
+  .faq.leitura .fq-l .fq-r{padding:6px 0 0}
+  .faq.leitura .fq-l .fq-ok{display:none;color:var(--success);font-size:12px;font-weight:800;white-space:nowrap}
+  .faq.leitura .fq-l.lido .fq-ok{display:inline}
+  .leit-head{aspect-ratio:auto;min-height:120px;display:flex;align-items:center;gap:14px;padding:26px 28px;background:linear-gradient(135deg,var(--brand-soft),var(--paper-2));color:var(--brand-strong);font-family:'Archivo';font-weight:800;font-size:15px}
+  .leit-head .ic{font-size:34px}
+  .tag-leit{font-size:10.5px;font-weight:800;font-family:'Archivo';letter-spacing:.04em;background:var(--brand-soft);color:var(--brand-strong);padding:2px 7px;border-radius:6px}
+  .fq-ed{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:9px;background:var(--paper)}
+  .fq-ed .fq-bar{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--ink-3);font-weight:700;font-family:'Archivo'}
+  .fq-ed input,.fq-ed textarea{margin-top:0}
+  .fq-ed textarea{margin-top:6px}
   .q{border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-top:14px}
   .q .qn{font-family:'Archivo';font-weight:800;font-size:12px;color:var(--ink-3)}
   .q .qe{font-weight:700;margin:4px 0 10px;white-space:pre-wrap}
@@ -954,6 +981,21 @@ function itensDoCurso(c){
   return out;
 }
 const feito=(it)=>it.tipo==='aula'?!!_prog[it.id]:!!_aprov[it.id];
+/* FAQ das aulas: aula_id → [{id,pergunta,resposta,ordem}] e as perguntas que o usuário já abriu */
+let _faq={}, _faqLido=new Set(), _faqObs=null;
+const faqDe=(a)=>(a&&_faq[a.id])||[];
+const ehLeitura=(a)=>!!a && a.tipo==='aula' && !temVideo(a) && faqDe(a).length>0;   // sem vídeo + FAQ = item de LEITURA
+const faqPendente=(a)=>!!a && a.faq_obrigatorio!==false && faqDe(a).some(f=>!_faqLido.has(f.id));
+async function carregarFaq(aulaIds){
+  _faq={}; _faqLido=new Set(); if(!aulaIds.length) return;
+  try{
+    const [fs,ls]=await Promise.all([
+      sel(`academy_faq?aula_id=in.(${aulaIds.join(',')})&select=id,aula_id,pergunta,resposta,ordem&order=ordem.asc`),
+      U?sel(`academy_faq_leituras?usuario_id=eq.${U.id}&select=faq_id`):Promise.resolve([])]);
+    fs.forEach(f=>(_faq[f.aula_id]||(_faq[f.aula_id]=[])).push(f));
+    ls.forEach(l=>_faqLido.add(l.faq_id));
+  }catch(e){}   // SQL do FAQ ainda não rodado: segue sem FAQ
+}
 function cursoConcluido(id){ const c=_cursos.find(x=>x.id===id); return !!(c && c._itens.every(feito)); }
 function bloqueioCurso(c){
   if(!c.prerequisito_id) return null;
@@ -1112,6 +1154,7 @@ async function abrirCurso(id, itemId){
       try{ const pre=(await sel(`academy_cursos?id=eq.${c.prerequisito_id}&select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,ordem,prova_id))`))[0]; if(pre) _cursos.push(calcCurso(pre)); }catch(e){}
     }
     _curso=calcCurso(c); _itens=_curso._itens;
+    await carregarFaq(_curso._aulaIds);
     document.getElementById('crumb-curso').innerHTML = `${c.categoria?esc(c.categoria)+' › ':''}<b style="color:var(--ink)">${esc(c.titulo)}</b>`;
     const lock=bloqueioCurso(_curso);
     if(lock && !papelSuper()){
@@ -1145,7 +1188,7 @@ function renderOutline(){
     return `<div class="mod-h">${esc(m.titulo)} <span>${nA} aula${nA!==1?'s':''}</span></div><div class="trail">
       ${its.map(x=>{ const ok=feito(x), cur=a&&x.id===a.id, lk=!liberado(x), n=_itens.indexOf(x)+1;
         return `<button class="les ${ok?'ok':''} ${cur?'cur':''} ${lk?'lock':''} ${x.tipo==='prova'?'prova':''}" onclick="trocarItem('${x.id}')" ${cur?'aria-current="true"':''} ${lk?'aria-disabled="true"':''}>
-          <span class="mk" aria-hidden="true">${ok?'✓':lk?'🔒':cur?'▶':x.tipo==='prova'?'?':n}</span><span class="tt">${esc(x.titulo)}</span><span class="du tnum">${x.tipo==='prova'?(x.nota_minima>0?'prova':'questionário'):esc(x.duracao||'')}</span></button>`;
+          <span class="mk" aria-hidden="true">${ok?'✓':lk?'🔒':cur?'▶':x.tipo==='prova'?'?':n}</span><span class="tt">${esc(x.titulo)}</span><span class="du tnum">${x.tipo==='prova'?(x.nota_minima>0?'prova':'questionário'):ehLeitura(x)?'<span class="tag-leit">LEITURA</span>':esc(x.duracao||'')}</span></button>`;
       }).join('')}</div>`;
   }).join('');
   el.innerHTML = `<div class="ol-head"><h2>${esc(c.titulo)}</h2>
@@ -1167,34 +1210,73 @@ function renderMain(){
   const el=document.getElementById('pl-main'), a=_atual; if(!el) return;
   if(!a){ el.innerHTML=`<div class="vwrap"><div class="v-body"><p class="ptxt">Este curso ainda não tem aulas.</p></div></div>`; return; }
   document.body.classList.toggle('em-prova', !!a && a.tipo==='prova');
+  if(_faqObs){ _faqObs.disconnect(); _faqObs=null; }
   if(a.tipo==='prova'){ renderProva(); return; }
   const idx=_itens.indexOf(a), aulasTot=_curso._aulas, nAula=_itens.filter(i=>i.tipo==='aula').indexOf(a)+1;
-  const v=temVideo(a);
-  el.innerHTML = `<div class="vwrap"><div class="video">${v?`<div id="ytp"></div>`:`<div class="ph"><div class="yt"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>Vídeo do YouTube aparece aqui<br><span style="font-size:13px">(cole o link no cadastro da aula)</span></div>`}</div>
+  const v=temVideo(a), leit=ehLeitura(a);
+  el.innerHTML = `<div class="vwrap">${leit?`<div class="leit-head"><span class="ic" aria-hidden="true">📖</span><span>Leitura · FAQ da funcionalidade<br><span style="font-weight:600;font-size:13px;color:var(--ink-2)">Esta etapa ainda não tem vídeo. Leia as perguntas abaixo até o fim.</span></span></div>`
+      :`<div class="video">${v?`<div id="ytp"></div>`:`<div class="ph"><div class="yt"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>Vídeo do YouTube aparece aqui<br><span style="font-size:13px">(cole o link no cadastro da aula)</span></div>`}</div>`}
     <div class="v-body">
-      <div class="km"><span>${esc(a._mod||'')}</span><span aria-hidden="true">•</span><span class="tnum">Aula ${nAula} de ${aulasTot}</span></div>
+      <div class="km"><span>${esc(a._mod||'')}</span><span aria-hidden="true">•</span><span class="tnum">Aula ${nAula} de ${aulasTot}</span>${leit?'<span class="tag-leit">LEITURA</span>':''}</div>
       <h1>${esc(a.titulo)}</h1>${a.descricao?`<p class="ptxt">${esc(a.descricao)}</p>`:''}
       ${a.conteudo?`<div class="passos"><h3>Passo a passo</h3><div>${esc(a.conteudo)}</div></div>`:''}
+      ${htmlFaq(a)}
       ${v&&U&&!_prog[a.id]?`<div class="watchbar"><i id="wb" style="width:0%"></i></div><div class="watch-l"><span>Assista até o fim para concluir (sem pular partes)</span><span class="tnum" id="wl">0%</span></div>`:''}
       <div class="v-actions" id="pl-acoes"></div>
     </div></div>`;
   renderAcoes();
   if(v) montarVideo(a);
+  if(leit) observarLeitura(a);
+}
+/* FAQ: em aula com vídeo vira "sanfona" (conta quando a pessoa abre a pergunta);
+   em item de LEITURA aparece aberto e conta quando a pessoa rola até o fim de cada resposta. */
+function htmlFaq(a){
+  const fs=faqDe(a); if(!fs.length) return '';
+  const leit=ehLeitura(a), n=fs.filter(f=>_faqLido.has(f.id)).length;
+  const cont=U?`<span id="faq-cont">${n} de ${fs.length} ${leit?'lidas':'abertas'}</span>`:'';
+  if(leit) return `<div class="faq leitura">${fs.map((f,i)=>`<div class="fq-l ${_faqLido.has(f.id)?'lido':''}" data-faq="${f.id}">
+      <h3><span>${i+1}. ${esc(f.pergunta)}</span><span class="fq-ok">✓ lida</span></h3>${f.resposta?`<div class="fq-r">${esc(f.resposta)}</div>`:''}<i class="fq-fim" data-faq="${f.id}" style="display:block;height:1px"></i></div>`).join('')}
+    <div class="faq-h" style="border-top:1px solid var(--line);padding-top:10px"><span>Fim do FAQ</span>${cont}</div></div>`;
+  return `<div class="faq"><div class="faq-h"><h3>Perguntas frequentes (FAQ)</h3>${cont}</div>
+    ${fs.map(f=>`<details class="fq ${_faqLido.has(f.id)?'lido':''}" data-faq="${f.id}" ontoggle="if(this.open)lerFaq('${f.id}')">
+      <summary><span class="fq-t">${esc(f.pergunta)}</span><span class="fq-ok">✓ lida</span></summary>${f.resposta?`<div class="fq-r">${esc(f.resposta)}</div>`:''}</details>`).join('')}
+    ${U&&!_prog[a.id]&&a.faq_obrigatorio!==false?`<div class="watch-l" style="margin:4px 0 6px"><span>Abra todas as perguntas para concluir a aula</span></div>`:''}</div>`;
+}
+function observarLeitura(a){
+  if(!U || !('IntersectionObserver' in window)) return;
+  _faqObs=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ _faqObs&&_faqObs.unobserve(e.target); lerFaq(e.target.dataset.faq); } }),{threshold:1});
+  document.querySelectorAll('.faq.leitura .fq-fim').forEach(x=>{ if(!_faqLido.has(x.dataset.faq)) _faqObs.observe(x); });
+}
+const _faqLendo=new Set();
+async function lerFaq(id){
+  const a=_atual; if(!U || !a || _faqLido.has(id) || _faqLendo.has(id) || !liberado(a)) return;
+  _faqLendo.add(id);
+  try{ await rpc('academy_faq_ler',{p_faq:id}); }catch(e){ _faqLendo.delete(id); return; }
+  _faqLendo.delete(id); _faqLido.add(id);
+  if(_atual!==a) return;
+  document.querySelectorAll(`[data-faq="${id}"]`).forEach(x=>x.classList.add('lido'));
+  const fs=faqDe(a), c=document.getElementById('faq-cont'); if(c) c.textContent=`${fs.filter(f=>_faqLido.has(f.id)).length} de ${fs.length} ${ehLeitura(a)?'lidas':'abertas'}`;
+  if(faqPendente(a) || _prog[a.id]) return;
+  if(temVideo(a) && _trk && _trk.aula===a.id && _trk.videoOk){ concluirAula(a.id); return; }   // vídeo já assistido: conclui agora
+  if(!temVideo(a)) toast(ehLeitura(a)?'FAQ lido até o fim. Agora é só marcar como lido.':'FAQ conferido. Agora você pode concluir a aula.');
+  renderAcoes();
 }
 function renderAcoes(){
   const el=document.getElementById('pl-acoes'), a=_atual; if(!el||!a) return;
   const nx=_itens[_itens.indexOf(a)+1];
   const nxBtn = nx ? `<button class="btn soft" onclick="proximo()" ${(feito(a)||papelSuper())?'':'disabled'}>${nx.tipo==='prova'?'Ir para a prova →':'Próxima aula →'}</button>` : '';
   if(!U){ el.innerHTML=`<button class="btn" onclick="abrirLogin('Entre com sua conta para salvar o progresso.')">Entrar para salvar progresso</button>`; return; }
-  if(_prog[a.id]) el.innerHTML=`<span class="done-pill">✓ Aula concluída</span>${nxBtn}`;
-  else if(!temVideo(a)) el.innerHTML=`<button class="btn" onclick="concluirAula('${a.id}')">✓ Marcar como concluída</button>${nxBtn}`;
-  else el.innerHTML=`<span class="done-pill" style="color:var(--ink-3)">Conclui sozinha ao terminar o vídeo</span>${nxBtn}`;
+  const pend=faqPendente(a), leit=ehLeitura(a);
+  if(_prog[a.id]) el.innerHTML=`<span class="done-pill">✓ ${leit?'Leitura concluída':'Aula concluída'}</span>${nxBtn}`;
+  else if(!temVideo(a)) el.innerHTML=`<button class="btn" onclick="concluirAula('${a.id}')" ${pend?'disabled':''}>✓ ${leit?'Marcar como lido':'Marcar como concluída'}</button>${pend?`<span class="done-pill" style="color:var(--ink-3)">${leit?'Role até o fim do FAQ para liberar':'Abra todas as perguntas do FAQ para liberar'}</span>`:''}${nxBtn}`;
+  else if(pend && _trk && _trk.aula===a.id && _trk.videoOk) el.innerHTML=`<span class="done-pill">✓ Vídeo assistido</span><span class="done-pill" style="color:var(--ink-3)">Falta abrir as perguntas do FAQ para concluir</span>${nxBtn}`;
+  else el.innerHTML=`<span class="done-pill" style="color:var(--ink-3)">${pend?'Conclui sozinha ao terminar o vídeo e abrir todas as perguntas do FAQ':'Conclui sozinha ao terminar o vídeo'}</span>${nxBtn}`;
 }
 async function concluirAula(id){
   try{
     if(_trk && _trk.aula===id) await salvarPing();
     await rpc('academy_aula_concluir',{p_aula:id});
-    _prog[id]=true; const fim=_itens.length&&_itens.every(feito); toast(fim?'Curso concluído! 🚀':'Aula concluída! 🎉'); decolar(fim);
+    _prog[id]=true; const fim=_itens.length&&_itens.every(feito); toast(fim?'Curso concluído! 🚀':ehLeitura(_itens.find(i=>i.id===id))?'Leitura concluída! 🎉':'Aula concluída! 🎉'); decolar(fim);
     if(_trk && _trk.aula===id){ clearInterval(_trk.timer); _trk.timer=null; }
     const wb=document.getElementById('wb'); if(wb){ wb.style.width='100%'; document.getElementById('wl').textContent='100%'; }
     renderOutline(); renderAcoes();
@@ -1250,7 +1332,14 @@ function tick(){
   t.max=Math.max(t.max,cur);
   atualizarBarra();
   if(Date.now()-t.lastPing>15000) salvarPing();
-  if(t.dur && !t.concluindo && [...t.vistos].filter(x=>x<t.dur).length>=t.dur*0.9 && t.max>=t.dur-5){ t.concluindo=true; concluirAula(t.aula); }
+  if(t.dur && !t.concluindo && [...t.vistos].filter(x=>x<t.dur).length>=t.dur*0.9 && t.max>=t.dur-5){
+    t.concluindo=true;
+    const au=_itens.find(i=>i.id===t.aula);
+    if(faqPendente(au)){   // vídeo ok, mas ainda falta o FAQ: guarda o progresso e espera as perguntas
+      t.videoOk=true; if(t.timer){ clearInterval(t.timer); t.timer=null; } salvarPing(); renderAcoes();
+      toast('Vídeo assistido! Agora abra as perguntas do FAQ abaixo para concluir a aula.');
+    } else concluirAula(t.aula);
+  }
 }
 function atualizarBarra(){
   const t=_trk; if(!t||!t.dur) return; const p=Math.min(100,Math.round(t.vistos.size/t.dur*100));
@@ -1589,8 +1678,10 @@ async function excluirCurso(id,tit){ if(!confirm('Excluir o curso "'+tit+'" e to
 let _gcId=null;
 async function gerenciarCurso(id){
   _gcId=id;
-  let c; try{ [c]=await Promise.all([sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`).then(r=>r[0]), carregarProvasMap()]); }catch(e){ toast('Erro: '+e.message); return; }
+  let c, nFaq={}; try{ [c]=await Promise.all([sel(`academy_cursos?id=eq.${id}&select=*,academy_modulos(*,academy_aulas(*))&limit=1`).then(r=>r[0]), carregarProvasMap()]); }catch(e){ toast('Erro: '+e.message); return; }
   if(!c)return;
+  const aIds=(c.academy_modulos||[]).flatMap(m=>(m.academy_aulas||[]).map(a=>a.id));
+  if(aIds.length){ try{ (await sel(`academy_faq?aula_id=in.(${aIds.join(',')})&select=aula_id`)).forEach(f=>nFaq[f.aula_id]=(nFaq[f.aula_id]||0)+1); }catch(e){} }
   const re=`()=>gerenciarCurso('${id}')`;
   const provas=Object.values(_provasMap).sort((a,b)=>(a.titulo||'').localeCompare(b.titulo||''));
   const selProva=(tipo,oid,atual)=>`<select class="selp" aria-label="Prova vinculada" onchange="vincularProva('${tipo}','${oid}',this.value,${re})">
@@ -1602,8 +1693,8 @@ async function gerenciarCurso(id){
         <button class="btn soft sm" onclick="modalAula('${id}','${m.id}')">+ Aula</button>
         <button class="btn danger sm" onclick="excluirModulo('${id}','${m.id}')" aria-label="Excluir módulo">🗑</button>
       </div>
-      <div class="gc-aulas">${(m.academy_aulas||[]).slice().sort(byOrd).map(a=>`<div class="adm-les" data-sort data-id="${a.id}" style="flex-wrap:wrap">${dragH()}<span>${a.youtube_id?'🎬':'▫️'}</span>
-        <span style="flex:1;min-width:180px">${esc(a.titulo)} <span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}${a.conteudo?' · passo a passo':''}</span></span>
+      <div class="gc-aulas">${(m.academy_aulas||[]).slice().sort(byOrd).map(a=>`<div class="adm-les" data-sort data-id="${a.id}" style="flex-wrap:wrap">${dragH()}<span>${a.youtube_id?'🎬':nFaq[a.id]?'📖':'▫️'}</span>
+        <span style="flex:1;min-width:180px">${esc(a.titulo)} ${!a.youtube_id&&nFaq[a.id]?'<span class="tag-leit">LEITURA</span> ':''}<span class="yt">${esc(a.duracao||'')}${a.youtube_id?' · '+esc(a.youtube_id):' · sem vídeo'}${a.conteudo?' · passo a passo':''}${nFaq[a.id]?` · FAQ (${nFaq[a.id]})`:''}</span></span>
         ${selProva('aula',a.id,a.prova_id)}
         <button class="btn ghost sm" onclick="modalAula('${id}','${m.id}','${a.id}')">Editar</button>
         <button class="btn danger sm" onclick="excluirAula('${id}','${a.id}')" aria-label="Excluir aula">🗑</button></div>`).join('') || `<div class="adm-les" style="color:var(--ink-3)">Sem aulas ainda.</div>`}</div>
@@ -1642,6 +1733,9 @@ async function previewAula(){
 async function modalAula(cursoId,moduloId,aulaId){
   let a={titulo:'',youtube_id:'',duracao:'',descricao:'',conteudo:'',ordem:0};
   if(aulaId){ try{ a=(await sel(`academy_aulas?id=eq.${aulaId}&select=*&limit=1`))[0]||a; }catch(e){} }
+  _fqEd=[]; _fqOk=true;
+  if(aulaId){ try{ _fqEd=(await sel(`academy_faq?aula_id=eq.${aulaId}&select=id,pergunta,resposta&order=ordem.asc`)).map(f=>({id:f.id,pergunta:f.pergunta,resposta:f.resposta||''})); }catch(e){ _fqOk=false; } }
+  else { try{ await sel('academy_faq?select=id&limit=1'); }catch(e){ _fqOk=false; } }
   abrirModal(`<h2>${aulaId?'Editar aula':'Nova aula'}</h2>
     <form onsubmit="salvarAula(event,'${cursoId}','${moduloId}','${aulaId||''}')">
       <label for="au-tit">Título da aula</label><input id="au-tit" value="${esc(a.titulo)}" required>
@@ -1651,21 +1745,48 @@ async function modalAula(cursoId,moduloId,aulaId){
       <div class="row"><div><label for="au-dur">Duração</label><input id="au-dur" value="${esc(a.duracao||'')}" placeholder="preenchida sozinha"></div></div>
       <label for="au-desc">Descrição curta</label><textarea id="au-desc">${esc(a.descricao||'')}</textarea>
       <label for="au-cont">Passo a passo / procedimento (opcional)</label><textarea id="au-cont" rows="5" placeholder="1. Abra o chamado...&#10;2. Confira o pedido...">${esc(a.conteudo||'')}</textarea>
+      <label style="margin-top:18px">FAQ da aula (opcional)</label>
+      ${_fqOk?`<p class="sub" style="margin:2px 0 0;font-size:13px">Aparece na página da aula e o sistema registra quem abriu cada pergunta. <b>Aula sem vídeo + FAQ</b> vira um item de <span class="tag-leit">LEITURA</span> na trilha; quando você colar o link do vídeo, ela vira aula normal e o FAQ fica embaixo do vídeo.</p>
+      <div id="fq-lista"></div>
+      <button class="btn soft sm" type="button" style="margin-top:9px" onclick="fqAdd()">+ Pergunta</button>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" id="au-faqobr" style="width:auto;margin:0" ${a.faq_obrigatorio===false?'':'checked'}> Obrigatório: a aula só conclui depois que o colaborador ler todas as perguntas</label>`
+      :`<div class="msg" style="display:block">Para anexar FAQ às aulas, rode o arquivo <b>MIGRACAO_faq_aulas.sql</b> no Supabase (SQL Editor).</div>`}
       <div class="msg" id="au-msg" role="alert"></div>
       <button class="btn" type="submit" style="width:100%;margin-top:16px">${aulaId?'Salvar aula':'Adicionar aula'}</button>
       <button class="btn ghost" type="button" style="width:100%;margin-top:9px" onclick="gerenciarCurso('${cursoId}')">Voltar</button>
     </form>`, true);
+  if(_fqOk) renderFqEd();
   if(a.youtube_id) previewAula();
 }
+let _fqEd=[], _fqOk=true;
+function lerFqEd(){ document.querySelectorAll('#fq-lista .fq-ed').forEach((el,i)=>{ if(_fqEd[i]){ _fqEd[i].pergunta=el.querySelector('input').value; _fqEd[i].resposta=el.querySelector('textarea').value; } }); }
+function renderFqEd(){
+  const el=document.getElementById('fq-lista'); if(!el) return;
+  el.innerHTML=_fqEd.map((f,i)=>`<div class="fq-ed"><div class="fq-bar"><span style="flex:1">Pergunta ${i+1}</span>
+      <button class="btn ghost sm" type="button" onclick="fqMover(${i},-1)" ${i?'':'disabled'} aria-label="Subir">↑</button>
+      <button class="btn ghost sm" type="button" onclick="fqMover(${i},1)" ${i<_fqEd.length-1?'':'disabled'} aria-label="Descer">↓</button>
+      <button class="btn danger sm" type="button" onclick="fqRemover(${i})" aria-label="Remover pergunta">🗑</button></div>
+    <input value="${esc(f.pergunta)}" placeholder="Pergunta" aria-label="Pergunta ${i+1}">
+    <textarea rows="3" placeholder="Resposta" aria-label="Resposta ${i+1}">${esc(f.resposta)}</textarea></div>`).join('')
+    || `<p style="color:var(--ink-3);font-size:13px;margin-top:6px">Nenhuma pergunta ainda.</p>`;
+}
+function fqAdd(){ lerFqEd(); _fqEd.push({id:null,pergunta:'',resposta:''}); renderFqEd(); const ins=document.querySelectorAll('#fq-lista .fq-ed input'); if(ins.length) ins[ins.length-1].focus(); }
+function fqRemover(i){ lerFqEd(); _fqEd.splice(i,1); renderFqEd(); }
+function fqMover(i,d){ lerFqEd(); const j=i+d; if(j<0||j>=_fqEd.length) return; [_fqEd[i],_fqEd[j]]=[_fqEd[j],_fqEd[i]]; renderFqEd(); }
 async function salvarAula(e,cursoId,moduloId,aulaId){
   e.preventDefault();
   if(!val('au-tit').trim())return;
   const btn=e.target.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Salvando…';
   try{
     const dseg=parseInt(val('au-dseg'),10);
-    await rpc('academy_aula_salvar',{p_id:aulaId||null, p_modulo:moduloId, p_titulo:val('au-tit').trim(),
+    const idAula=await rpc('academy_aula_salvar',{p_id:aulaId||null, p_modulo:moduloId, p_titulo:val('au-tit').trim(),
       p_youtube:ytId(val('au-yt')), p_duracao:val('au-dur').trim(), p_descricao:val('au-desc').trim(),
       p_conteudo:val('au-cont').trim()||null, p_duracao_seg:dseg>0?dseg:null });
+    if(_fqOk && document.getElementById('fq-lista')){
+      lerFqEd();
+      const itens=_fqEd.filter(f=>f.pergunta.trim()).map(f=>({id:f.id||'',pergunta:f.pergunta.trim(),resposta:f.resposta.trim()}));
+      if(itens.length || aulaId) await rpc('academy_faq_definir',{p_aula:aulaId||idAula, p_itens:itens, p_obrigatorio:document.getElementById('au-faqobr').checked});
+    }
     if(_prevYt){ try{_prevYt.destroy()}catch(_){} _prevYt=null; }
     toast('Aula salva'); gerenciarCurso(cursoId);
   }catch(err){ const m=document.getElementById('au-msg'); m.className='msg err'; m.textContent='Erro: '+err.message; btn.disabled=false; btn.textContent='Salvar'; }
@@ -2091,20 +2212,25 @@ async function carregarResultados(){
     const [perfisTodos,equipes,cursos,,prog,tent,certs]=await Promise.all([
       selTudo('academy_perfis?select=id,nome,apelido,email,is_gestor,papel,equipe_id,ativo&order=nome.asc'),
       sel('academy_equipes?select=id,nome,lider_id&order=nome.asc').catch(()=>[]),
-      sel('academy_cursos?select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,ordem,prova_id))&order=ordem.asc'),
+      sel('academy_cursos?select=*,academy_modulos(id,titulo,ordem,prova_id,academy_aulas(id,titulo,ordem,prova_id))&order=ordem.asc'),
       carregarProvasMap(),
       selTudo('academy_progresso?concluida=eq.true&select=usuario_id,aula_id&order=id.asc'),
       selTudo('academy_tentativas?select=id,usuario_id,prova_id,nota,aprovado,respostas,created_at&order=created_at.desc'),
       selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em&order=id.asc')]);
     // correção questão a questão (tabela nova; se o SQL ainda não foi rodado, segue sem ela)
-    const [corr,questoes]=await Promise.all([
+    const [corr,questoes,faqs,faqLeit]=await Promise.all([
       selTudo('academy_tentativa_respostas?select=tentativa_id,questao_id,resposta,correta,acertou&order=tentativa_id.asc,questao_id.asc').catch(()=>null),
-      selTudo('academy_questoes?select=id,enunciado,tipo,opcoes,assunto&order=id.asc').catch(()=>[])]);
+      selTudo('academy_questoes?select=id,enunciado,tipo,opcoes,assunto&order=id.asc').catch(()=>[]),
+      // FAQ das aulas e quem leu (tabelas novas; sem o SQL rodado, segue sem elas)
+      selTudo('academy_faq?select=id,aula_id,pergunta,ordem&order=aula_id.asc,ordem.asc').catch(()=>[]),
+      selTudo('academy_faq_leituras?select=usuario_id,faq_id,lido_em&order=usuario_id.asc,faq_id.asc').catch(()=>[])]);
     const perfis=papelLider()?perfisTodos.filter(p=>p.id!==U.id):perfisTodos;   // líder: só a equipe (o banco já filtra)
     const minhas=papelLider()?equipes.filter(e=>e.lider_id===U.id):equipes;
     const corrPorTent={}; (corr||[]).forEach(r=>{ (corrPorTent[r.tentativa_id]||(corrPorTent[r.tentativa_id]={}))[r.questao_id]=r; });
     const qMap={}; questoes.forEach(x=>qMap[x.id]=x);
-    _res={perfis,equipes,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs,corrPorTent,qMap,semCorr:corr===null};
+    const faqPorAula={}; faqs.forEach(f=>(faqPorAula[f.aula_id]||(faqPorAula[f.aula_id]=[])).push(f));
+    const leitPorUser={}; faqLeit.forEach(l=>(leitPorUser[l.usuario_id]||(leitPorUser[l.usuario_id]={}))[l.faq_id]=l.lido_em);
+    _res={perfis,equipes,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs,corrPorTent,qMap,semCorr:corr===null,faqPorAula,leitPorUser};
     box.innerHTML=`<div class="row" style="margin-bottom:14px;gap:10px;display:flex;flex-wrap:wrap">
       <input id="res-q" placeholder="Buscar colaborador por nome ou e-mail" oninput="renderResultados()" style="flex:2;min-width:220px">
       ${minhas.length>1||!papelLider()?`<select id="res-eq" onchange="renderResultados()" style="flex:1;min-width:160px" aria-label="Filtrar por equipe"><option value="">Todas as equipes</option>${minhas.map(e=>`<option value="${e.id}">${esc(e.nome)}</option>`).join('')}${papelLider()?'':'<option value="-">Sem equipe</option>'}</select>`:''}
@@ -2133,14 +2259,16 @@ function renderResultados(){
       if(!f && !provas.some(pv=>tp.some(t=>t.prova_id===pv.id))) return '';
       const pct=Math.round(f/its.length*100);
       const cert=certs.find(x=>x.usuario_id===p.id&&x.curso_id===c.id);
+      const fq=faqDoCurso(c), lidas=fq.filter(f=>(_res.leitPorUser[p.id]||{})[f.id]).length;
+      const fqPill=fq.length?`<span class="pill ${lidas===fq.length?'ok':lidas?'warn':''}" title="Perguntas do FAQ que a pessoa abriu">📖 FAQ ${lidas}/${fq.length}</span>`:'';
       return `<div class="res-row"><span><b>${esc(c.titulo)}</b>${cert?` <span class="pill ok" title="Código ${esc(cert.codigo)}">🎓 certificado</span>`:''}</span>
         <span><div class="bar"><i style="width:${pct}%"></i></div><span class="hbar-l" style="margin-top:4px"><span>${f}/${its.length} etapas</span><span class="tnum">${pct}%</span></span></span>
-        <span class="pv">${provas.map(pv=>{ const ts=tp.filter(t=>t.prova_id===pv.id); if(!ts.length) return `<span class="pill">${esc(pv.titulo)}: —</span>`;
+        <span class="pv">${fqPill}${provas.map(pv=>{ const ts=tp.filter(t=>t.prova_id===pv.id); if(!ts.length) return `<span class="pill">${esc(pv.titulo)}: —</span>`;
           const best=Math.max(...ts.map(t=>t.nota)); const ok=ts.some(t=>t.aprovado);
           return `<span class="pill ${ok?'ok':'no'}" title="${ts.length} tentativa(s)">${esc(pv.titulo)}: ${pv.nota_minima>0?best+'%':'respondido'} · ${ts.length}x</span>`; }).join('')}</span></div>`;
     }).join('');
     return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>${p.papel&&p.papel!=='aluno'?`<span class="tag">${esc(PAPEIS[p.papel].toLowerCase())}</span>`:''}${(()=>{ const e=equipes.find(x=>x.id===p.equipe_id); return e?`<span class="pill">${esc(e.nome)}</span>`:''; })()}${p.ativo===false?'<span class="pill no">inativo</span>':''}
-        ${tp.length?`<button class="btn ghost sm" style="margin-inline-start:auto" onclick="verRespostas('${p.id}')">Ver respostas</button>`:''}</h3>
+        <span style="margin-inline-start:auto;display:inline-flex;gap:6px">${Object.keys(_res.leitPorUser[p.id]||{}).length?`<button class="btn ghost sm" onclick="verFaqLido('${p.id}')">Ver FAQ lido</button>`:''}${tp.length?`<button class="btn ghost sm" onclick="verRespostas('${p.id}')">Ver respostas</button>`:''}</span></h3>
       ${linhas || `<div class="res-row" style="color:var(--ink-3)"><span>Ainda não começou nenhum curso.</span></div>`}${pontosFracosHtml(p.id)}</div>`;
   }).join('');
 }
@@ -2214,6 +2342,22 @@ function renderMetricas(lista){
         ${top?`<small style="color:var(--danger)">✗ Erro mais comum (${top[1]}x): ${esc(optTxt(top[0]))}</small>`:''}</div>`; }).join('')
       :'<p style="color:var(--ink-3)">Nenhuma questão errada. 🎉</p>'}
   </div>`;
+}
+/* ── FAQ: o que cada colaborador leu ── */
+const faqDoCurso=(c)=>c._itens.filter(i=>i.tipo==='aula').flatMap(i=>_res.faqPorAula[i.id]||[]);
+function verFaqLido(uid){
+  const p=_res.perfis.find(x=>x.id===uid), lid=_res.leitPorUser[uid]||{};
+  const cursos=_res.cursos.map(c=>{
+    const aulas=c._itens.filter(i=>i.tipo==='aula' && (_res.faqPorAula[i.id]||[]).length); if(!aulas.length) return '';
+    const fq=faqDoCurso(c); if(!fq.some(f=>lid[f.id])) return '';
+    return `<div class="met" style="margin-top:12px"><h3>${esc(c.titulo)} <small style="color:var(--ink-3)">${fq.filter(f=>lid[f.id]).length}/${fq.length} lidas</small></h3>
+      ${aulas.map(a=>{ const fs=_res.faqPorAula[a.id]; return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b style="font-family:'Archivo'">${esc(a.titulo||'Aula')}</b>
+        ${fs.map(f=>`<div class="mrow" style="grid-template-columns:1fr auto;border:0;padding:4px 0"><span>${esc(f.pergunta)}</span>
+          ${lid[f.id]?`<span class="pill ok">✓ lida em ${esc(new Date(lid[f.id]).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}))}</span>`:`<span class="pill no">não abriu</span>`}</div>`).join('')}</div>`; }).join('')}</div>`;
+  }).join('');
+  abrirModal(`<h2>FAQ lido · ${esc(p?(p.nome||p.email):'')}</h2><p class="sub">Cada pergunta conta como lida na primeira vez que a pessoa abre (aula com vídeo) ou rola até o fim da resposta (item de leitura).</p>
+    ${cursos||'<p style="color:var(--ink-3)">Nenhuma pergunta lida ainda.</p>'}
+    <button class="btn ghost" style="width:100%;margin-top:14px" onclick="fecharModal()">Fechar</button>`, true);
 }
 async function verRespostas(uid){
   const {perfis,tent,corrPorTent,qMap}=_res, p=perfis.find(x=>x.id===uid), tp=tent.filter(t=>t.usuario_id===uid);
