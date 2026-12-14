@@ -534,6 +534,30 @@
   .pill{font-size:11.5px;font-weight:800;font-family:'Archivo';padding:3px 9px;border-radius:8px;background:var(--paper-2);color:var(--ink-2)}
   .pill.ok{background:var(--success-soft);color:var(--success)}
   .pill.no{background:oklch(56% 0.2 25 / .12);color:var(--danger)}
+  .pill.warn{background:oklch(80% 0.14 75 / .2);color:oklch(52% 0.13 65)}
+  /* correção questão a questão + métricas */
+  .rq{margin-top:10px;font-size:14px;padding:8px 10px 8px 12px;border-radius:10px;border-inline-start:4px solid var(--line-2)}
+  .rq.ok{border-color:var(--success);background:var(--success-soft)}
+  .rq.no{border-color:var(--danger);background:oklch(56% 0.2 25 / .07)}
+  .rq .mk{font-family:'Archivo';font-weight:800;margin-inline-end:4px}
+  .rq.ok .mk{color:var(--success)} .rq.no .mk{color:var(--danger)}
+  .rq .rr{color:var(--ink-2);white-space:pre-wrap;margin-top:2px}
+  .rq .rc{color:var(--success);font-weight:700;white-space:pre-wrap;margin-top:4px}
+  .met{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+  .met h3{font-size:15px;font-weight:800;margin:16px 0 8px}
+  .met h3:first-of-type{margin-top:4px}
+  .met .kpis{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 4px}
+  .met .kpi{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-width:130px}
+  .met .kpi b{display:block;font-family:'Archivo';font-size:22px}
+  .met .kpi span{font-size:12px;color:var(--ink-3);font-weight:700}
+  .mrow{display:grid;grid-template-columns:minmax(140px,1.6fr) minmax(100px,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .mrow .bar{height:7px;border-radius:999px;background:oklch(56% 0.2 25 / .18);position:relative;overflow:hidden}
+  .mrow .bar>i{position:absolute;inset:0 auto 0 0;background:var(--success)}
+  .mrow small{color:var(--ink-3);font-weight:600}
+  .mq{padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+  .mq .mt{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+  .mq small{display:block;color:var(--ink-3);margin-top:2px}
+  .fracos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:9px 0 0;border-top:1px solid var(--line);margin-top:8px;font-size:13px;color:var(--ink-2)}
   /* certificado (estilo tecnologia) */
   .cert{--logo-text:oklch(98% 0.01 260);--logo-mark:oklch(76% 0.13 222);position:relative;aspect-ratio:1.414/1;width:100%;overflow:hidden;border-radius:14px;
     background:radial-gradient(120% 90% at 85% 10%, oklch(26% 0.09 265), oklch(14% 0.035 265) 60%);color:oklch(96% 0.01 260);
@@ -2072,13 +2096,21 @@ async function carregarResultados(){
       selTudo('academy_progresso?concluida=eq.true&select=usuario_id,aula_id&order=id.asc'),
       selTudo('academy_tentativas?select=id,usuario_id,prova_id,nota,aprovado,respostas,created_at&order=created_at.desc'),
       selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em&order=id.asc')]);
+    // correção questão a questão (tabela nova; se o SQL ainda não foi rodado, segue sem ela)
+    const [corr,questoes]=await Promise.all([
+      selTudo('academy_tentativa_respostas?select=tentativa_id,questao_id,resposta,correta,acertou&order=tentativa_id.asc,questao_id.asc').catch(()=>null),
+      selTudo('academy_questoes?select=id,enunciado,tipo,opcoes,assunto&order=id.asc').catch(()=>[])]);
     const perfis=papelLider()?perfisTodos.filter(p=>p.id!==U.id):perfisTodos;   // líder: só a equipe (o banco já filtra)
     const minhas=papelLider()?equipes.filter(e=>e.lider_id===U.id):equipes;
-    _res={perfis,equipes,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs};
+    const corrPorTent={}; (corr||[]).forEach(r=>{ (corrPorTent[r.tentativa_id]||(corrPorTent[r.tentativa_id]={}))[r.questao_id]=r; });
+    const qMap={}; questoes.forEach(x=>qMap[x.id]=x);
+    _res={perfis,equipes,cursos:cursos.map(c=>({...c,_itens:itensDoCurso(c)})),prog,tent,certs,corrPorTent,qMap,semCorr:corr===null};
     box.innerHTML=`<div class="row" style="margin-bottom:14px;gap:10px;display:flex;flex-wrap:wrap">
       <input id="res-q" placeholder="Buscar colaborador por nome ou e-mail" oninput="renderResultados()" style="flex:2;min-width:220px">
       ${minhas.length>1||!papelLider()?`<select id="res-eq" onchange="renderResultados()" style="flex:1;min-width:160px" aria-label="Filtrar por equipe"><option value="">Todas as equipes</option>${minhas.map(e=>`<option value="${e.id}">${esc(e.nome)}</option>`).join('')}${papelLider()?'':'<option value="-">Sem equipe</option>'}</select>`:''}
-    </div><div id="res-list"></div>`;
+      <select id="res-modo" onchange="renderResultados()" style="flex:1;min-width:190px" aria-label="Quais tentativas contam nas métricas"><option value="todas">Métricas: todas as tentativas</option><option value="ultima">Métricas: só a última de cada prova</option></select>
+      <button class="btn ghost sm" id="res-metbtn" onclick="_metAberta=!_metAberta;renderResultados()">📊 Métricas de acerto</button>
+    </div>${_res.semCorr?`<div class="msg" style="display:block;margin-bottom:12px">Para ver acertos e erros, rode o arquivo <b>MIGRACAO_acertos_por_questao.sql</b> no Supabase (SQL Editor).</div>`:''}<div id="res-met"></div><div id="res-list"></div>`;
     renderResultados();
   }catch(e){ box.innerHTML=`<div class="state" role="alert"><div class="ic">⚠️</div><h3>Erro ao carregar resultados</h3><p>${esc(e.message)}</p><button class="btn" onclick="carregarResultados()">Tentar de novo</button></div>`; }
 }
@@ -2088,6 +2120,7 @@ function renderResultados(){
   const lista=perfis.filter(p=>(!q || (p.nome||'').toLowerCase().includes(q) || (p.email||'').toLowerCase().includes(q))
     && (!fe || (fe==='-'?!p.equipe_id:p.equipe_id===fe)));
   const el=document.getElementById('res-list');
+  renderMetricas(lista);
   if(!lista.length){ el.innerHTML=`<div class="state"><div class="ic">👥</div><h3>Nenhum colaborador encontrado</h3><p>${papelLider()?'Ainda não há alunos na sua equipe. Peça a um gestor para incluí-los.':'Cadastre pessoas em Gerenciar → Usuários.'}</p></div>`; return; }
   el.innerHTML=lista.map(p=>{
     const pr=new Set(prog.filter(x=>x.usuario_id===p.id).map(x=>x.aula_id));
@@ -2108,20 +2141,106 @@ function renderResultados(){
     }).join('');
     return `<div class="res-user"><h3>${esc(p.nome||p.email)} <span class="em">${esc(p.email||'')}</span>${p.papel&&p.papel!=='aluno'?`<span class="tag">${esc(PAPEIS[p.papel].toLowerCase())}</span>`:''}${(()=>{ const e=equipes.find(x=>x.id===p.equipe_id); return e?`<span class="pill">${esc(e.nome)}</span>`:''; })()}${p.ativo===false?'<span class="pill no">inativo</span>':''}
         ${tp.length?`<button class="btn ghost sm" style="margin-inline-start:auto" onclick="verRespostas('${p.id}')">Ver respostas</button>`:''}</h3>
-      ${linhas || `<div class="res-row" style="color:var(--ink-3)"><span>Ainda não começou nenhum curso.</span></div>`}</div>`;
+      ${linhas || `<div class="res-row" style="color:var(--ink-3)"><span>Ainda não começou nenhum curso.</span></div>`}${pontosFracosHtml(p.id)}</div>`;
   }).join('');
 }
+
+/* ── Métricas de acerto (a partir de academy_tentativa_respostas) ── */
+let _metAberta=false;
+const LIMITE_FRACO=70;          // abaixo disso (% de acerto) o tópico é ponto fraco
+const pctCls=(v)=>v>=LIMITE_FRACO?'ok':v>=50?'warn':'no';
+// Tentativas que contam: só provas com nota (questionários ficam fora) e, se escolhido, só a última de cada prova.
+function tentativasMetrica(uids){
+  const {tent,corrPorTent}=_res, set=uids?new Set(uids):null;
+  const modo=document.getElementById('res-modo')?val('res-modo'):'todas';
+  let ts=tent.filter(t=>(!set||set.has(t.usuario_id)) && corrPorTent[t.id] && !(_provasMap[t.prova_id] && _provasMap[t.prova_id].nota_minima===0));
+  if(modo==='ultima'){ const vis=new Set(); ts=ts.filter(t=>{ const k=t.usuario_id+'|'+t.prova_id; if(vis.has(k)) return false; vis.add(k); return true; }); }  // tent já vem da mais recente p/ a mais antiga
+  return ts;
+}
+// Linhas corrigidas (múltipla escolha) com prova, usuário e assunto
+function linhasMetrica(uids){
+  const {corrPorTent,qMap}=_res, out=[];
+  tentativasMetrica(uids).forEach(t=>Object.values(corrPorTent[t.id]).forEach(r=>{ if(r.acertou===null||r.acertou===undefined) return;
+    const q=qMap[r.questao_id]||{}; out.push({...r,uid:t.usuario_id,prova_id:t.prova_id,assunto:q.assunto||'Sem assunto'}); }));
+  return out;
+}
+function agrupar(linhas,chave){
+  const m={}; linhas.forEach(r=>{ const k=chave(r); const g=m[k]||(m[k]={k,n:0,ok:0,uids:{}}); g.n++; if(r.acertou) g.ok++;
+    const u=g.uids[r.uid]||(g.uids[r.uid]={n:0,ok:0}); u.n++; if(r.acertou) u.ok++; });
+  return Object.values(m).map(g=>({...g,pct:Math.round(g.ok*100/g.n)}));
+}
+const nomeProvaRes=(id)=>(_provasMap[id]&&_provasMap[id].titulo)||'Prova';
+function pontosFracosHtml(uid){
+  if(!_res||_res.semCorr) return '';
+  const ls=linhasMetrica([uid]); if(!ls.length) return '';
+  const geral=Math.round(ls.filter(r=>r.acertou).length*100/ls.length);
+  const fr=agrupar(ls,r=>r.prova_id).filter(g=>g.pct<LIMITE_FRACO).sort((a,b)=>a.pct-b.pct);
+  return `<div class="fracos"><span class="pill ${pctCls(geral)}" title="${ls.filter(r=>r.acertou).length} de ${ls.length} questões">Acerto geral: ${geral}%</span>
+    ${fr.length?`<b>Pontos fracos:</b> ${fr.slice(0,6).map(g=>`<span class="pill ${pctCls(g.pct)}" title="${g.ok} de ${g.n} questões certas">${esc(nomeProvaRes(g.k))}: ${g.pct}%</span>`).join('')}${fr.length>6?`<span class="pill">+${fr.length-6}</span>`:''}`
+      :`<span style="color:var(--ink-3)">Nenhum tópico abaixo de ${LIMITE_FRACO}% de acerto.</span>`}</div>`;
+}
+function renderMetricas(lista){
+  const box=document.getElementById('res-met'), btn=document.getElementById('res-metbtn'); if(!box) return;
+  if(btn) btn.classList.toggle('on',_metAberta);
+  if(!_metAberta || _res.semCorr){ box.innerHTML=''; return; }
+  const uids=lista.map(p=>p.id), ls=linhasMetrica(uids);
+  if(!ls.length){ box.innerHTML=`<div class="met"><p style="color:var(--ink-3)">Ainda não há provas corrigidas para os colaboradores filtrados.</p></div>`; return; }
+  const {qMap}=_res, nomeP=(id)=>{ const p=_res.perfis.find(x=>x.id===id); return p?(p.apelido||p.nome||p.email):'?'; };
+  const geral=Math.round(ls.filter(r=>r.acertou).length*100/ls.length);
+  const porAssunto=agrupar(ls,r=>r.assunto).sort((a,b)=>a.pct-b.pct);
+  const porTopico=agrupar(ls,r=>r.prova_id).sort((a,b)=>a.pct-b.pct||b.n-a.n);
+  const porQuestao=agrupar(ls,r=>r.questao_id).filter(g=>g.ok<g.n).sort((a,b)=>a.pct-b.pct||b.n-a.n).slice(0,15);
+  const quemPrecisa=(g)=>Object.entries(g.uids).map(([u,x])=>({u,pct:Math.round(x.ok*100/x.n)})).filter(x=>x.pct<LIMITE_FRACO).sort((a,b)=>a.pct-b.pct);
+  const linha=(rot,g,extra)=>`<div class="mrow"><span><b>${rot}</b>${extra||''}</span>
+    <span><div class="bar"><i style="width:${g.pct}%"></i></div></span>
+    <span><span class="pill ${pctCls(g.pct)}">${g.pct}% acerto</span> <small>${g.ok}/${g.n}</small></span></div>`;
+  box.innerHTML=`<div class="met">
+    <div class="kpis"><div class="kpi"><b class="tnum">${geral}%</b><span>acerto geral</span></div>
+      <div class="kpi"><b class="tnum">${ls.length}</b><span>respostas corrigidas</span></div>
+      <div class="kpi"><b class="tnum">${porTopico.filter(g=>g.pct<LIMITE_FRACO).length}</b><span>tópicos abaixo de ${LIMITE_FRACO}%</span></div></div>
+    <h3>Por assunto</h3>${porAssunto.map(g=>linha(esc(g.k),g)).join('')}
+    <h3>Tópicos (provas) com mais erros</h3>
+    ${porTopico.slice(0,12).map(g=>{ const qp=quemPrecisa(g);
+      return linha(esc(nomeProvaRes(g.k)),g, qp.length?`<small style="display:block">Reforçar com: ${qp.slice(0,6).map(x=>esc(nomeP(x.u))+' ('+x.pct+'%)').join(', ')}${qp.length>6?` e mais ${qp.length-6}`:''}</small>`:''); }).join('')}
+    <h3>Questões mais erradas</h3>
+    ${porQuestao.length?porQuestao.map(g=>{ const q=qMap[g.k]||{}, rs=ls.filter(r=>r.questao_id===g.k);
+      const errs={}; rs.filter(r=>!r.acertou).forEach(r=>{ errs[r.resposta]=(errs[r.resposta]||0)+1; });
+      const top=Object.entries(errs).sort((a,b)=>b[1]-a[1])[0];
+      const optTxt=(i)=>i===null||i===undefined||i===''?'(sem resposta)':((q.opcoes||[])[+i]??'—');
+      const cor=rs[0]&&rs[0].correta;
+      return `<div class="mq"><div class="mt"><b>${esc(q.enunciado||'Questão removida')}</b><span style="white-space:nowrap"><span class="pill ${pctCls(g.pct)}">${100-g.pct}% erraram</span> <small>${g.n-g.ok}/${g.n}</small></span></div>
+        <small>${esc((()=>{ const tops=[...new Set(rs.map(r=>nomeProvaRes(r.prova_id)))].join(', '); return q.assunto&&!tops.startsWith(q.assunto)?q.assunto+' · '+tops:tops; })())}</small>
+        ${cor!==null&&cor!==undefined?`<small style="color:var(--success)">✓ Correta: ${esc(optTxt(cor))}</small>`:''}
+        ${top?`<small style="color:var(--danger)">✗ Erro mais comum (${top[1]}x): ${esc(optTxt(top[0]))}</small>`:''}</div>`; }).join('')
+      :'<p style="color:var(--ink-3)">Nenhuma questão errada. 🎉</p>'}
+  </div>`;
+}
 async function verRespostas(uid){
-  const {perfis,cursos,tent}=_res, p=perfis.find(x=>x.id===uid), tp=tent.filter(t=>t.usuario_id===uid);
+  const {perfis,tent,corrPorTent,qMap}=_res, p=perfis.find(x=>x.id===uid), tp=tent.filter(t=>t.usuario_id===uid);
   const provaIds=[...new Set(tp.map(t=>t.prova_id))];
   let qs=[]; try{ if(provaIds.length) qs=(await sel(`academy_prova_questoes?prova_id=in.(${provaIds.join(',')})&select=prova_id,ordem,academy_questoes(id,enunciado,tipo,opcoes)&order=ordem.asc`)).map(x=>({...x.academy_questoes,prova_id:x.prova_id})); }catch(e){}
-  const nomeProva=(id)=>(_provasMap[id]&&_provasMap[id].titulo)||'Prova';
-  abrirModal(`<h2>Respostas de ${esc(p.nome||p.email)}</h2><p class="sub">Todas as tentativas, da mais recente para a mais antiga.</p>
-    ${tp.map(t=>`<div class="q"><div class="qn">${esc(new Date(t.created_at).toLocaleString('pt-BR'))}</div>
-      <div class="qe">${esc(nomeProva(t.prova_id))} — <span class="pill ${t.aprovado?'ok':'no'}">${t.nota}% ${t.aprovado?'aprovado':'reprovado'}</span></div>
-      ${qs.filter(q=>q.prova_id===t.prova_id).map((q,i)=>{ const r=(t.respostas||{})[q.id]; const txt=q.tipo==='multipla'?((q.opcoes||[])[r]??'—'):(r||'—');
-        return `<div style="margin-top:8px;font-size:14px"><b>${i+1}. ${esc(q.enunciado)}</b><div style="color:var(--ink-2);white-space:pre-wrap">${esc(txt)}</div></div>`; }).join('')}
-    </div>`).join('')}
+  const optTxt=(q,i)=>i===null||i===undefined||i===''?'(sem resposta)':((q.opcoes||[])[+i]??'—');
+  // resumo por tópico (pontos fracos) no topo
+  const ls=linhasMetrica([uid]);
+  const fr=agrupar(ls,r=>r.prova_id).sort((a,b)=>a.pct-b.pct);
+  const resumo=ls.length?`<div class="met" style="margin-top:10px"><h3>Acerto por tópico</h3>${fr.map(g=>`<div class="mrow"><span><b>${esc(nomeProvaRes(g.k))}</b></span><span><div class="bar"><i style="width:${g.pct}%"></i></div></span><span><span class="pill ${pctCls(g.pct)}">${g.pct}%</span> <small>${g.ok}/${g.n}</small></span></div>`).join('')}</div>`:'';
+  abrirModal(`<h2>Respostas de ${esc(p.nome||p.email)}</h2><p class="sub">Todas as tentativas, da mais recente para a mais antiga. ✓ = acertou, ✗ = errou (com a resposta correta).</p>
+    ${resumo}
+    ${tp.map(t=>{ const c=corrPorTent[t.id]||{}; const qn=_provasMap[t.prova_id]&&_provasMap[t.prova_id].nota_minima===0;
+      // questões da tentativa: as gravadas na correção (como estavam na hora) ou, se não houver, as atuais da prova
+      let lista=qs.filter(q=>q.prova_id===t.prova_id);
+      Object.keys(c).forEach(id=>{ if(!lista.some(q=>q.id===id) && qMap[id]) lista.push({...qMap[id],prova_id:t.prova_id}); });
+      const corrigidas=Object.values(c).filter(r=>r.acertou!==null&&r.acertou!==undefined), ok=corrigidas.filter(r=>r.acertou).length;
+      return `<div class="q"><div class="qn">${esc(new Date(t.created_at).toLocaleString('pt-BR'))}</div>
+      <div class="qe">${esc(nomeProvaRes(t.prova_id))} — <span class="pill ${t.aprovado?'ok':'no'}">${t.nota}% ${t.aprovado?'aprovado':'reprovado'}</span>${corrigidas.length&&!qn?` <span class="pill">${ok}/${corrigidas.length} acertos</span>`:''}</div>
+      ${lista.map((q,i)=>{ const r=c[q.id]; const resp=r?r.resposta:(t.respostas||{})[q.id];
+        const txt=q.tipo==='multipla'?optTxt(q,resp):(resp||'—');
+        const marca=!qn && r && r.acertou!==null && r.acertou!==undefined;
+        const cls=marca?(r.acertou?'ok':'no'):'';
+        return `<div class="rq ${cls}"><b>${marca?`<span class="mk" aria-label="${r.acertou?'Acertou':'Errou'}">${r.acertou?'✓':'✗'}</span>`:''}${i+1}. ${esc(q.enunciado)}</b>
+          <div class="rr">${marca&&!r.acertou?'Respondeu: ':''}${esc(txt)}</div>
+          ${marca&&!r.acertou&&r.correta!==null&&r.correta!==undefined?`<div class="rc">Correta: ${esc(optTxt(q,r.correta))}</div>`:''}</div>`; }).join('')}
+    </div>`; }).join('')}
     <button class="btn ghost" style="width:100%;margin-top:16px" onclick="fecharModal()">Fechar</button>`, true);
 }
 const val=(id)=>document.getElementById(id).value;
