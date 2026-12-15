@@ -522,11 +522,10 @@
   .aj-it .aj-ok{display:none;color:var(--success);font-size:12px;font-family:'Archivo';font-weight:800;white-space:nowrap}
   .aj-it.visto .aj-ok{display:inline}
   .aj-it.cur{background:var(--brand-soft);margin:0 -18px;padding:10px 18px}
-  .aj-view{border-bottom:1.5px solid var(--line);background:var(--paper)}
-  .ajuda .aj-view{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;margin:4px 0 12px}
-  .aj-vh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:800;font-family:'Archivo';font-size:13.5px}
-  .aj-vh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .aj-view iframe{display:block;width:100%;height:min(70vh,640px);border:0;background:#fff}
+  .aj-capa{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:30px 28px;background:linear-gradient(135deg,var(--brand-soft),var(--paper-2));border-bottom:1.5px solid var(--line)}
+  .aj-capa .ic{font-size:40px}
+  .aj-capa .tx{flex:1;min-width:220px;font-family:'Archivo';font-weight:800;font-size:17px;color:var(--ink)}
+  .aj-capa .tx small{display:block;font-weight:600;font-size:13.5px;color:var(--ink-2);margin-top:4px;font-family:inherit}
   .tag-leit{font-size:10.5px;font-weight:800;font-family:'Archivo';letter-spacing:.04em;background:var(--brand-soft);color:var(--brand-strong);padding:2px 7px;border-radius:6px}
   .aj-ed{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:9px;background:var(--paper)}
   .aj-ed .aj-bar{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:12px;color:var(--ink-3);font-weight:700;font-family:'Archivo'}
@@ -1167,6 +1166,8 @@ function liberado(it){
   if(bloqueioCurso(_curso)) return false;
   const i=_itens.indexOf(it); return _itens.slice(0,i).every(feito);
 }
+// liberado de verdade (o banco usa esta regra). O gestor pode abrir tudo para conferir, mas nada é registrado fora da ordem.
+function liberadoReal(it){ if(bloqueioCurso(_curso)) return false; const i=_itens.indexOf(it); return i>=0 && _itens.slice(0,i).every(feito); }
 const temVideo=(a)=>a && a.youtube_id && /^[\w-]{6,}$/.test(a.youtube_id);
 function renderPlayer(){
   pararTracker();
@@ -1209,7 +1210,9 @@ function renderMain(){
   if(a.tipo==='prova'){ renderProva(); return; }
   const idx=_itens.indexOf(a), aulasTot=_curso._aulas, nAula=_itens.filter(i=>i.tipo==='aula').indexOf(a)+1;
   const v=temVideo(a), leit=ehLeitura(a);
-  el.innerHTML = `<div class="vwrap">${leit?`<div class="aj-view" id="aj-view"></div>`
+  el.innerHTML = `<div class="vwrap">${leit?(()=>{ const fs=ajudaDe(a), f=fs.find(x=>!_ajVisto.has(x.id))||fs[0];
+        return `<div class="aj-capa"><span class="ic" aria-hidden="true">📖</span><span class="tx">Leitura na Central de Ajuda da UpSeller<small>Esta etapa ainda não tem vídeo. ${fs.length>1?`Abra os ${fs.length} artigos abaixo`:'Abra o artigo'} no site da UpSeller e volte aqui para marcar como lido.</small></span>
+          <a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener" onclick="ajudaAba('${f.id}')">Abrir ${fs.length>1?'próximo artigo':'artigo'} ↗</a></div>`; })()
       :`<div class="video">${v?`<div id="ytp"></div>`:`<div class="ph"><div class="yt"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>Vídeo do YouTube aparece aqui<br><span style="font-size:13px">(cole o link no cadastro da aula)</span></div>`}</div>`}
     <div class="v-body">
       <div class="km"><span>${esc(a._mod||'')}</span><span aria-hidden="true">•</span><span class="tnum">Aula ${nAula} de ${aulasTot}</span>${leit?'<span class="tag-leit">LEITURA</span>':''}</div>
@@ -1221,55 +1224,34 @@ function renderMain(){
     </div></div>`;
   renderAcoes();
   if(v) montarVideo(a);
-  if(leit){ const fs=ajudaDe(a); ajudaLer((fs.find(f=>!_ajVisto.has(f.id))||fs[0]).id); }   // item de leitura: o artigo abre no lugar do player
 }
-/* Central de Ajuda: lista dos artigos da aula. "Ler aqui" abre o artigo dentro da página;
-   "Abrir ↗" abre no site da UpSeller em outra aba. Os dois registram o acesso e o tempo aproximado. */
+/* Central de Ajuda: lista dos artigos da aula. O site da UpSeller não deixa ser aberto dentro de outra página,
+   então "Abrir ↗" abre o artigo em outra aba: conta como consultado ao clicar e o tempo vai até a pessoa voltar. */
 function htmlAjuda(a){
   const fs=ajudaDe(a); if(!fs.length) return '';
   const leit=ehLeitura(a), n=fs.filter(f=>_ajVisto.has(f.id)).length;
   return `<div class="ajuda"><div class="aj-h"><h3>📖 Central de Ajuda${leit?'':' · consulte também'}</h3>${U?`<span id="aj-cont">${n} de ${fs.length} consultado${fs.length>1?'s':''}</span>`:''}</div>
-    ${leit?'':'<div id="aj-view" class="aj-view" style="display:none"></div>'}
     ${fs.map(f=>`<div class="aj-it ${_ajVisto.has(f.id)?'visto':''}" data-aj="${f.id}">
       <span class="aj-t">${esc(f.titulo)}<small>${esc(dominio(f.url))}</small></span><span class="aj-ok">✓ consultado</span>
-      <button class="btn soft sm" type="button" onclick="ajudaLer('${f.id}')">Ler aqui</button>
-      <a class="btn ghost sm" href="${esc(f.url)}" target="_blank" rel="noopener" onclick="ajudaAba('${f.id}')">Abrir ↗</a></div>`).join('')}
+      <a class="btn soft sm" href="${esc(f.url)}" target="_blank" rel="noopener" onclick="ajudaAba('${f.id}')">Abrir ↗</a></div>`).join('')}
     ${U&&!_prog[a.id]&&a.ajuda_obrigatoria!==false?`<p class="aj-nota" style="margin:2px 0 10px">Abra ${fs.length>1?'todos os artigos':'o artigo'} para concluir a aula.</p>`:''}</div>`;
 }
-function ajudaLer(id){
-  const a=_atual, f=ajudaDe(a).find(x=>x.id===id), box=document.getElementById('aj-view'); if(!f||!box) return;
-  ajudaFechar(true);
-  box.style.display='';
-  box.innerHTML=`<div class="aj-vh"><span>📖 ${esc(f.titulo)}</span><a class="btn ghost sm" href="${esc(f.url)}" target="_blank" rel="noopener" onclick="ajudaAba('${f.id}')">Abrir na Central de Ajuda ↗</a>${ehLeitura(a)?'':`<button class="btn ghost sm" type="button" onclick="ajudaFechar()" aria-label="Fechar artigo">✕</button>`}</div>
-    <iframe src="${esc(f.url)}" title="${esc(f.titulo)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    <div class="aj-nota" style="padding:7px 14px">Se o artigo não carregar aqui, use “Abrir na Central de Ajuda ↗”.</div>`;
-  document.querySelectorAll('.aj-it').forEach(x=>x.classList.toggle('cur',x.dataset.aj===id));
-  _ajT={id, aula:a.id, modo:'aqui', seg:0, timer:setInterval(()=>{ if(!document.hidden && _ajT){ _ajT.seg++; if(_ajT.seg>=30) ajudaEnviarTempo(); } },1000)};
-  ajudaRegistrar(id,0);
-}
 function ajudaAba(id){   // abriu no site da UpSeller: conta o tempo até a pessoa voltar para a Academy
-  if(_ajT && _ajT.modo==='aqui' && _ajT.id!==id) ajudaFechar(true);
-  if(!_ajT || _ajT.modo!=='aqui') _ajT={id, aula:_atual&&_atual.id, modo:'aba', seg:0, t0:Date.now()};
-  else { _ajT.modo='aba'; _ajT.t0=Date.now(); if(_ajT.timer){ clearInterval(_ajT.timer); _ajT.timer=null; } }
+  if(_ajT && _ajT.id!==id) ajudaEnviarTempo();
+  _ajT={id, t0:Date.now()};
   ajudaRegistrar(id,0);
 }
 function ajudaEnviarTempo(){
-  const t=_ajT; if(!t) return;
-  let s=t.seg; if(t.modo==='aba' && t.t0){ s+=Math.round((Date.now()-t.t0)/1000); t.t0=Date.now(); }
-  t.seg=0; if(s>0) ajudaRegistrar(t.id,s);
+  const t=_ajT; if(!t) return; _ajT=null;
+  const s=Math.round((Date.now()-t.t0)/1000); if(s>0) ajudaRegistrar(t.id,s);
 }
-function ajudaFechar(manterVisor){
-  if(_ajT){ ajudaEnviarTempo(); if(_ajT.timer) clearInterval(_ajT.timer); _ajT=null; }
-  if(manterVisor) return;
-  const box=document.getElementById('aj-view'); if(box && !ehLeitura(_atual)){ box.style.display='none'; box.innerHTML=''; }
-  document.querySelectorAll('.aj-it.cur').forEach(x=>x.classList.remove('cur'));
-}
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden && _ajT && _ajT.modo==='aba'){ ajudaEnviarTempo(); _ajT=null; } });
+function ajudaFechar(){ ajudaEnviarTempo(); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && _ajT) ajudaEnviarTempo(); });
 window.addEventListener('pagehide',()=>{ if(_ajT) ajudaEnviarTempo(); });
 const _ajReg=new Set();
 async function ajudaRegistrar(id,seg){
   const a=_itens.find(i=>i.tipo==='aula' && ajudaDe(i).some(f=>f.id===id));
-  if(!U || !a || !liberado(a)) return;
+  if(!U || !a || !liberadoReal(a)) return;
   const novo=!_ajVisto.has(id);
   if(novo){ if(_ajReg.has(id)) return; _ajReg.add(id); }
   try{ await rpc('academy_ajuda_acessar',{p_ajuda:id, p_segundos:seg||0}); }catch(e){ _ajReg.delete(id); return; }
@@ -1320,7 +1302,7 @@ async function montarVideo(a){
   const YT=await ytApi();
   if(_atual!==a || !document.getElementById('ytp')) return;
   const g=_progInfo[a.id]||{};
-  const rastrear=!!U && !_prog[a.id] && liberado(a);
+  const rastrear=!!U && !_prog[a.id] && liberadoReal(a);
   const t={aula:a.id, dur:a.duracao_seg||0, max:g.posicao_seg||0, vistos:new Set(), lastPing:Date.now(), rastrear, concluindo:false, timer:null};
   for(let i=0;i<Math.min(g.posicao_seg||0, g.assistido_seg||0);i++) t.vistos.add(i);
   _trk=t;
