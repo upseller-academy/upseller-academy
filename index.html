@@ -552,6 +552,9 @@
   .res-row .bar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--brand),var(--velocity))}
   .res-row .pv{display:flex;gap:6px;flex-wrap:wrap}
   .pill{font-size:11.5px;font-weight:800;font-family:'Archivo';padding:3px 9px;border-radius:8px;background:var(--paper-2);color:var(--ink-2)}
+  .pill-btn{border:0;cursor:pointer;line-height:inherit;transition:filter .15s,box-shadow .15s}
+  .pill-btn:hover{filter:brightness(1.06);box-shadow:0 0 0 2px var(--line)}
+  .pill-btn:focus-visible{outline:2px solid var(--blue,currentColor);outline-offset:2px}
   .pill.ok{background:var(--success-soft);color:var(--success)}
   .pill.no{background:oklch(56% 0.2 25 / .12);color:var(--danger)}
   .pill.warn{background:oklch(80% 0.14 75 / .2);color:oklch(52% 0.13 65)}
@@ -1460,11 +1463,36 @@ function htmlCert(c){
 async function abrirCertificado(cursoId){
   try{
     let c=await rpc('academy_certificado_emitir',{p_curso:cursoId}); if(Array.isArray(c)) c=c[0];
-    const link=SITE+'#cert='+encodeURIComponent(c.codigo);
-    abrirModal(`${htmlCert(c)}
-      <p class="sub no-print" style="margin-top:14px">Qualquer pessoa pode conferir a validade em:<br><span style="word-break:break-all">${esc(link)}</span></p>
-      <div class="no-print" style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn" onclick="window.print()">Imprimir / salvar PDF</button><button class="btn ghost" onclick="fecharModal()">Fechar</button></div>`, true);
-    document.getElementById('modal-box').classList.add('cert-box');
+    mostrarCertificado(c);
+  }catch(e){ toast(e.message); }
+}
+function mostrarCertificado(c, extra){
+  const link=SITE+'#cert='+encodeURIComponent(c.codigo);
+  abrirModal(`${htmlCert(c)}
+    <p class="sub no-print" style="margin-top:14px">Qualquer pessoa pode conferir a validade em:<br><span style="word-break:break-all">${esc(link)}</span></p>
+    <div class="no-print" style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn" onclick="window.print()">Imprimir / salvar PDF</button><button class="btn ghost" onclick="copiarLinkCert('${esc(c.codigo)}')">Copiar link</button>${extra||''}<button class="btn ghost" onclick="fecharModal()">Fechar</button></div>`, true);
+  document.getElementById('modal-box').classList.add('cert-box');
+}
+function copiarLinkCert(codigo){
+  const link=SITE+'#cert='+encodeURIComponent(codigo);
+  (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('Link copiado'),()=>toast(link));
+}
+/* Resultados: gestor/líder abre o certificado de um colaborador; gestor emite ou atualiza */
+function verCertColab(uid, cursoId){
+  const c=_res.certs.find(x=>x.usuario_id===uid&&x.curso_id===cursoId); if(!c) return;
+  const p=_res.perfis.find(x=>x.id===uid)||{}, cu=_res.cursos.find(x=>x.id===cursoId)||{};
+  const nomeAtual=p.nome||p.email||'';
+  const desatualizado=(nomeAtual&&c.nome!==nomeAtual)||(cu.titulo&&c.curso_titulo!==cu.titulo);
+  const extra=papelSuper()&&desatualizado?`<button class="btn ghost" title="Regrava com o nome atual (${esc(nomeAtual)}) e o título atual do curso. O código continua o mesmo." onclick="emitirCertColab('${uid}','${cursoId}',true)">Atualizar nome no certificado</button>`:'';
+  mostrarCertificado(c, extra);
+}
+async function emitirCertColab(uid, cursoId, atualizar){
+  try{
+    let c=await rpc('academy_certificado_gestor',{p_usuario:uid,p_curso:cursoId,p_atualizar:!!atualizar}); if(Array.isArray(c)) c=c[0];
+    const i=_res.certs.findIndex(x=>x.usuario_id===uid&&x.curso_id===cursoId);
+    if(i>=0) _res.certs[i]=c; else _res.certs.push(c);
+    renderResultados(); mostrarCertificado(c);
+    toast(atualizar?'Certificado atualizado':'Certificado emitido');
   }catch(e){ toast(e.message); }
 }
 async function verificarCertificado(codigo){
@@ -2222,7 +2250,7 @@ async function carregarResultados(){
       carregarProvasMap(),
       selTudo('academy_progresso?concluida=eq.true&select=usuario_id,aula_id&order=id.asc'),
       selTudo('academy_tentativas?select=id,usuario_id,prova_id,nota,aprovado,respostas,created_at&order=created_at.desc'),
-      selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em&order=id.asc')]);
+      selTudo('academy_certificados?select=usuario_id,curso_id,codigo,emitido_em,nome,curso_titulo&order=id.asc')]);
     // correção questão a questão (tabela nova; se o SQL ainda não foi rodado, segue sem ela)
     const [corr,questoes,ajudas,ajAcessos]=await Promise.all([
       selTudo('academy_tentativa_respostas?select=tentativa_id,questao_id,resposta,correta,acertou&order=tentativa_id.asc,questao_id.asc').catch(()=>null),
@@ -2267,7 +2295,9 @@ function renderResultados(){
       const cert=certs.find(x=>x.usuario_id===p.id&&x.curso_id===c.id);
       const aj=ajudaDoCurso(c), vistos=aj.filter(f=>(_res.ajPorUser[p.id]||{})[f.id]).length;
       const ajPill=aj.length?`<span class="pill ${vistos===aj.length?'ok':vistos?'warn':''}" title="Artigos da Central de Ajuda que a pessoa abriu">📖 Central de Ajuda ${vistos}/${aj.length}</span>`:'';
-      return `<div class="res-row"><span><b>${esc(c.titulo)}</b>${cert?` <span class="pill ok" title="Código ${esc(cert.codigo)}">🎓 certificado</span>`:''}</span>
+      const certBtn=cert?` <button class="pill ok pill-btn" title="Ver o certificado (código ${esc(cert.codigo)})" onclick="verCertColab('${p.id}','${c.id}')">🎓 Ver certificado</button>`
+        :(c.certificado&&pct===100&&papelSuper()?` <button class="pill pill-btn" title="A pessoa concluiu o curso mas ainda não abriu o certificado" onclick="emitirCertColab('${p.id}','${c.id}')">🎓 Emitir certificado</button>`:'');
+      return `<div class="res-row"><span><b>${esc(c.titulo)}</b>${certBtn}</span>
         <span><div class="bar"><i style="width:${pct}%"></i></div><span class="hbar-l" style="margin-top:4px"><span>${f}/${its.length} etapas</span><span class="tnum">${pct}%</span></span></span>
         <span class="pv">${ajPill}${provas.map(pv=>{ const ts=tp.filter(t=>t.prova_id===pv.id); if(!ts.length) return `<span class="pill">${esc(pv.titulo)}: —</span>`;
           const best=Math.max(...ts.map(t=>t.nota)); const ok=ts.some(t=>t.aprovado);
